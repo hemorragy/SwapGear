@@ -240,15 +240,36 @@ function SG.ComputePlan(ignoreRules)
                 local h = home[s]
                 if h and wanted[h] and not placed[h] then target[s] = h; placed[h] = true end
             end
-            -- b) (pas de "reste où il est" : un objet situationnel déjà porté
-            --    est replacé selon l'ordre de sacrifice, pour rendre leur slot
-            --    aux objets d'origine, ex : Seal 13 -> 14 en quittant la forêt)
-            -- c) les autres prennent les slots dans l'ordre de sacrifice
+            -- b) combien de slots restent pour les objets situationnels ?
+            --    Les slots rendus à leur objet d'origine sont les PLUS protégés
+            --    (fin de SG.ReplaceFirst), les autres sont "sacrifiés".
             local order = SlotOrder(g.slots)
+            local free, remaining = {}, {}
+            for _, s in ipairs(order) do
+                if not target[s] then free[#free + 1] = s end
+            end
             for _, id in ipairs(g.items) do
+                if not placed[id] then remaining[#remaining + 1] = id end
+            end
+            local sacrificed = {}
+            for i = 1, math.min(#remaining, #free) do sacrificed[free[i]] = true end
+            -- c) dans les slots sacrifiés, un objet situationnel déjà porté
+            --    reste où il est (pas d'échange inutile entre deux bijoux
+            --    situationnels déjà en place)
+            for _, id in ipairs(remaining) do
+                for _, s in ipairs(free) do
+                    if sacrificed[s] and not target[s] and cur[s] == id then
+                        target[s] = id; placed[id] = true; break
+                    end
+                end
+            end
+            -- puis les autres remplissent les slots sacrifiés restants
+            for _, id in ipairs(remaining) do
                 if not placed[id] then
-                    for _, s in ipairs(order) do
-                        if not target[s] then target[s] = id; placed[id] = true; break end
+                    for _, s in ipairs(free) do
+                        if sacrificed[s] and not target[s] then
+                            target[s] = id; placed[id] = true; break
+                        end
                     end
                 end
             end
