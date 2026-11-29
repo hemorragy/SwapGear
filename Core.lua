@@ -476,6 +476,7 @@ end
 -- ----------------------------------------------------------------------------
 function SG.Refresh()
     if not SG.ready then return end
+    if not SG.IsEnabled("swapgear") then btn:Hide(); return end
     if InCombatLockdown() or UnitIsDeadOrGhost("player") then
         btn:Hide(); return
     end
@@ -570,6 +571,8 @@ end)
 -- ----------------------------------------------------------------------------
 --  Commandes : /sg
 -- ----------------------------------------------------------------------------
+SG.OnToggle("swapgear", function() QueueRefresh() end)
+
 SLASH_SWAPGEAR1, SLASH_SWAPGEAR2 = "/sg", "/swapgear"
 SlashCmdList.SWAPGEAR = function(msg)
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
@@ -633,6 +636,8 @@ SlashCmdList.SWAPGEAR = function(msg)
         SwapGearDB.pos = nil; PlaceButton(); ScanBags(); QueueRefresh(); Print("position réinitialisée.")
     elseif msg == "clear" then
         wipe(SwapGearCharDB.saved); wipe(SwapGearCharDB.ours); QueueRefresh(); Print("équipement mémorisé oublié.")
+    elseif msg == "options" or msg == "config" then
+        if SG.OpenOptions then SG.OpenOptions() end
     elseif msg == "help" or msg == "" then
         local C = "|cffffd100"
         Print("commandes disponibles :")
@@ -643,6 +648,8 @@ SlashCmdList.SWAPGEAR = function(msg)
         print(C .. "/sg reset|r - recentre le bouton et rescanne les sacs")
         print(C .. "/sg clear|r - oublie l'équipement normal mémorisé")
         print(C .. "/sg zone|r - identifiant de la zone/instance + types de zone actifs ici")
+        print(C .. "/sg options|r - activer / désactiver les modules (SwapGear, MarkTrack, LootClickFix, Writs)")
+        print(C .. "/writs|r - scan des Craftsman's Writs (à l'hôtel des ventes)")
         print(C .. "/sg speed|r - vitesse actuelle en %")
         print("Bouton : clic = équiper/remettre, Shift+glisser = déplacer. Macro : /click SwapGearButton")
         local names = {}

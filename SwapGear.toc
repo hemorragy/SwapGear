@@ -1,11 +1,19 @@
 ## Interface: 16001
 ## Title: SwapGear
-## Notes: Fait apparaître un bouton pour équiper des objets situationnels (monture, désert...).
-## Author: toi
+## Notes: Équipement situationnel, pistage auto (chasseur), jets de butin, Craftsman's Writs. Modules dans /sg options.
+## Author: Hemorragy
 ## Version: 1.0.0
 ## IconTexture: Interface\Icons\INV_Misc_Food_54
-## SavedVariables: SwapGearDB
+## OptionalDeps: Auctionator
+## SavedVariables: SwapGearDB, MarkTrackDB
 ## SavedVariablesPerCharacter: SwapGearCharDB
 
-Core.lua
+Modules.lua
 Config.lua
+Core.lua
+MarkTrack_Config.lua
+MarkTrack.lua
+LootClickFix.lua
+Writs_Data.lua
+Writs.lua
+Options.lua
