@@ -109,6 +109,7 @@ SG.Zones = {
         1457,  -- Darnassus
         1453,  -- Hurlevent / Stormwind
         2482,  -- Mount Hyjal
+        2521,  -- Zephras Isle
         2548,  -- Riverdale
         I(30),   -- Vallee d'Alterac
         I(529),  -- Bassin Arathi
@@ -120,7 +121,7 @@ SG.Zones = {
         I(3001),  -- The Shaper's Terrace
         -- zones propres a Forever (nom FR a verifier avec /sg zone) :
         "Darkspear Islands", "Shen'dralas",
-        "Zephras Isle", "Excavation Site: Wetlands", "Gilneas",
+        "Excavation Site: Wetlands", "Gilneas",
         "Krol'dok Stronghold", "Ruins of Gilneas", "Valanaar",
     },
     swamp = {
@@ -210,11 +211,12 @@ SG.Zones = {
         1452,  -- Berceau-de-l'Hiver / Winterspring
         1456,  -- Les Pitons-du-Tonnerre / Thunder Bluff
         2482,  -- Mount Hyjal
+        2521,  -- Zephras Isle
         I(30),   -- Vallee d'Alterac
         I(529),  -- Bassin Arathi
         I(2974),  -- Blackmaw Hold
         "Mont Rochenoire", "Blackrock Mountain",
-        "Zephras Isle", "Krol'dok Stronghold",
+        "Krol'dok Stronghold",
     },
     snowy = {
         1416,  -- Montagnes d'Alterac

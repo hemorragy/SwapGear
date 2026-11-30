@@ -43,7 +43,7 @@ NS.WritData = {
     { writ = 264120, item = "Gift of Arthas", prof = "Alchemy", tier = "artisan", zone = "Eastern Plaguelands", cont = "EK" },
     { writ = 264118, item = "Greater Fire Protection Potion", prof = "Alchemy", tier = "artisan", zone = "Searing Gorge", cont = "EK", far = true },
     { writ = 264122, item = "Limited Invulnerability Potion", prof = "Alchemy", tier = "artisan", zone = "Silithus", cont = "KAL" },
-    { writ = 264123, item = "Major Rejuvenation Potion", prof = "Alchemy", tier = "artisan", zone = "?", cont = "UNK" },
+    { writ = 264123, item = "Major Rejuvenation Potion", prof = "Alchemy", tier = "artisan", zone = "Western Plaguelands", cont = "EK" },
     { writ = 264116, item = "Potion of Demonslaying", prof = "Alchemy", tier = "artisan", zone = "Azshara", cont = "KAL" },
     { writ = 264027, item = "Big Bronze Knife", prof = "Blacksmithing", tier = "journeyman", zone = "Thousand Needles", cont = "KAL" },
     { writ = 264021, item = "Golden Rod", prof = "Blacksmithing", tier = "journeyman", zone = "Arathi Highlands", cont = "EK" },
