@@ -15,29 +15,95 @@ local _, SG = ...
 --  Le slot (bijou, gants, bottes...) est deduit automatiquement de l'objet.
 -- ----------------------------------------------------------------------------
 SG.Rules = {
-    -- Speed
-    -- +7% mount desert
-    { item = 274648, name = "The Desert Rose",   when = { "mounted", "desert" } },
-    -- +3% mount
-    { item = 11122,  name = "Carrot on a Stick", when = { "mounted" } },
-    -- +5% swim
-    { item = 260308,  name = "Hyjal Postal Clasp", when = { "swimming" } },
 
-    -- argent dawn
-    -- ap
-    { item = 13209, name = "Seal of the Dawn", when = { "argent" } },
-    -- sp
-    { item = 19812, name = "Rune of the Dawn", when = { "argent" } },
-    -- base
-    { item = 12846, name = "Argent Dawn Commission", when = { "argent" } },
+    -- ===== Vitesse (monture / nage) ====================
+    { item = 274648, name = "The Desert Rose",    when = { "mounted", "desert" } },   -- +7% monture en désert
+    { item = 11122 , name = "Carrot on a Stick",  when = { "mounted" } },             -- +3% monture
+    { item = 260308, name = "Hyjal Postal Clasp", when = { "swimming" } },            -- +5% nage
 
-    -- haunted/waste mana caster
-    { item = 20512, name = "Sanctified Orb", when = { "hauntedOrWasteland" } },
-    -- forest ap
-    { item = 270275, name = "Cleansed Vilebranch Medallion", when = { "forest" } },
-    -- forest sp
-    { item = 270276, name = "Cleansed Vilebranch Icon",      when = { "forest" } },
+    -- ===== Aube d'argent ============================
+    { item = 13209 , name = "Seal of the Dawn",       when = { "argent" } },   -- ap
+    { item = 19812 , name = "Rune of the Dawn",       when = { "argent" } },   -- sp
+    { item = 12846 , name = "Argent Dawn Commission", when = { "argent" } },   -- base
 
+    -- ===== Tout le reste, par ilvl décroissant ===============================
+
+    -- ----- ilvl 62 ----------------------------------------------------------
+    { item = 18472 , name = "Royal Seal of Eldre'Thalas (Paladin)", when = { "haunted" } },   -- hanté : mana (paladin)
+    { item = 18470 , name = "Royal Seal of Eldre'Thalas (Druid)", when = { "forest" } },   -- forêt : esprit (druide)
+    { item = 18469 , name = "Royal Seal of Eldre'Thalas (Priest)", when = { "underground" } },   -- souterrain : esprit (prêtre)
+
+    -- ----- ilvl 60 ----------------------------------------------------------
+    { item = 287043, name = "Predaceous Band", when = { "!mounted", "!instance", "forest" } },   -- forêt : vitesse à pied (anneau)
+    { item = 12930 , name = "Briarwood Reed", when = { "swamp" } },   -- marais : sp x2
+
+    -- ----- ilvl 59 ----------------------------------------------------------
+    { item = 11819 , name = "Second Wind", when = { "mountain" } },   -- montagneux : mana x2
+
+    -- ----- ilvl 57 ----------------------------------------------------------
+    { item = 279891, name = "Guidance of Ursoc", when = { "!mounted", "!instance", "forest" } },   -- forêt : vitesse à pied (cape)
+    { item = 281598, name = "Rusthowl's Worn Collar", when = { "!mounted", "!instance", "zoneHyjal" } },   -- Hyjal : vitesse à pied (collier)
+    { item = 279892, name = "Wisdom of Ursol", when = { "forest" } },   -- forêt : mana/5s (cape)
+
+    -- ----- ilvl 55 ----------------------------------------------------------
+    { item = 249470, name = "Molten Heart of the Mountain", when = { "volcanic" } },   -- volcanique : ap x2 (aucune zone confirmée)
+    { item = 249469, name = "Frozen Heart of the Mountain", when = { "snowy" } },   -- enneigé : sp givre/ombre x2
+    { item = 19024 , name = "Arena Grand Master", when = { "zoneArena" } },   -- arène : dégâts subis réduits
+    { item = 274760, name = "Everlook Delivery Bot", when = { "snowy" } },   -- enneigé : déclenchement 2x plus rapide
+
+    -- ----- ilvl 53 ----------------------------------------------------------
+    { item = 271903, name = "Enriched Seal", when = { "forest" } },   -- forêt : mana/5s
+    { item = 272061, name = "Darkspear Voodoo Seal", when = { "forest" } },   -- forêt : mana/5s
+    { item = 286556, name = "Winds of Tanaris", when = { "desert" } },   -- désert : ralentissement renforcé
+    { item = 271906, name = "Volunteer's Lucky Seal", when = { "forest" } },   -- forêt : résistances
+    { item = 272060, name = "Relentless Raider's Seal", when = { "forest" } },   -- forêt : résistances
+
+    -- ----- ilvl 52 ----------------------------------------------------------
+    { item = 11302 , name = "Uther's Strength", when = { "hauntedOrWasteland" } },   -- hanté/désolé : bouclier sacré x2 (mêlée)
+    { item = 20512 , name = "Sanctified Orb", when = { "hauntedOrWasteland" } },   -- hanté/désolé : mana x2 (paladin)
+
+    -- ----- ilvl 51 ----------------------------------------------------------
+    { item = 19120 , name = "Rune of the Guard Captain", when = { "forest" } },   -- forêt : ap x3
+    { item = 270275, name = "Cleansed Vilebranch Medallion", when = { "forest" } },   -- forêt : ap x3
+    { item = 270225, name = "Jewel of the Guard Captain", when = { "forest" } },   -- forêt : sp x3
+    { item = 270276, name = "Cleansed Vilebranch Icon", when = { "forest" } },   -- forêt : sp x3
+
+    -- ----- ilvl 50 ----------------------------------------------------------
+    { item = 270226, name = "Golden Banana", when = { "forest" } },   -- forêt : effet et durée x2 (à utiliser)
+
+    -- ----- ilvl 45 ----------------------------------------------------------
+    { item = 21565 , name = "Rune of Perfection", when = { "forest" } },   -- forêt : pénétration des sorts
+    { item = 21567 , name = "Rune of Duty", when = { "forest" } },   -- forêt : résistances
+
+    -- ----- ilvl 43 ----------------------------------------------------------
+    { item = 279863, name = "Black Horn Necklace", when = { "city" } },   -- cité : soins/dégâts magiques x2 (collier)
+
+    -- ----- ilvl 40 ----------------------------------------------------------
+    { item = 18706 , name = "Arena Master", when = { "zoneArena" } },   -- arène : dégâts subis réduits
+    { item = 277950, name = "Wastewanderer Rations", when = { "wasteland" } },   -- désolé : buffs de nourriture prolongés
+    { item = 277910, name = "Mysticbloom Seed", when = { "forest" } },   -- forêt : + endurance (à utiliser)
+    { item = 277844, name = "Mirage Mirror", when = { "desert" } },   -- désert : vitesse + invisibilité hors combat
+
+    -- ----- ilvl 39 ----------------------------------------------------------
+    { item = 285089, name = "Swamp Roamer's Band", when = { "!mounted", "!instance", "zoneSwampRoamer" } },   -- Âprefange/Chagrins : vitesse à pied (anneau)
+
+    -- ----- ilvl 38 ----------------------------------------------------------
+    { item = 271905, name = "Enriched Seal", when = { "forest" } },   -- forêt : mana/5s
+    { item = 272059, name = "Darkspear Voodoo Seal", when = { "forest" } },   -- forêt : mana/5s
+    { item = 271904, name = "Volunteer's Lucky Seal", when = { "forest" } },   -- forêt : résistances
+    { item = 272062, name = "Relentless Raider's Seal", when = { "forest" } },   -- forêt : résistances
+
+    -- ----- ilvl 35 ----------------------------------------------------------
+    { item = 6693  , name = "Agamaggan's Clutch", when = { "!mounted", "zoneAgamaggan" } },   -- Tarides/Mille pointes/Tranchebauge : vitesse à pied (anneau)
+
+    -- ----- ilvl 26 ----------------------------------------------------------
+    { item = 6321  , name = "Silverlaine's Family Seal", when = { "!mounted", "zoneSilverlaine" } },   -- Tirisfal/Pins-Argentés/Ombrecroc : vitesse à pied (anneau)
+
+    -- ----- ilvl 25 ----------------------------------------------------------
+    { item = 21566 , name = "Rune of Perfection", when = { "forest" } },   -- forêt : pénétration des sorts
+    { item = 21568 , name = "Rune of Duty", when = { "forest" } },   -- forêt : résistances
+
+    
     -- Exemples (decommente / adapte) :
     -- { item = 12345, name = "Gants Joug-d'hiver", when = { "mounted", function()
     --       return SG.InZone({ "Joug-d'hiver", "Wintergrasp" })
@@ -254,14 +320,10 @@ SG.Zones = {
         I(309),  -- Zul'Gurub
         I(2970), -- The Drowned City
         I(2974),  -- Blackmaw Hold
-        "Baie-du-Butin", "Booty Bay",
-        "Gadgetzan",
-        "Long-guet", "Everlook",
-        "Mont Rochenoire", "Blackrock Mountain",
-        "Portes d'Ahn'Qiraj", "Gates of Ahn'Qiraj",
-        "Ruines de Lordaeron", "Ruins of Lordaeron",
-        "Alcaz Prison", "City of Dalaran", "Gilneas", "Krol'dok Stronghold",
-        "Ruins of Gilneas", "The Hall of Thanes", "Valanaar",
+        "Baie-du-Butin", "Booty Bay", "Gadgetzan", "Long-guet", "Everlook",
+        "Mont Rochenoire", "Blackrock Mountain", "Portes d'Ahn'Qiraj", "Gates of Ahn'Qiraj",
+        "Dalaran", "Manor Mistmantle", "Gilneas", "Valanaar", "Ruins of Gilneas", 
+        "Ruins of Lordaeron", "The Hall of Thanes", "Alcaz Prison", "City of Dalaran", "Krol'dok Stronghold",
     },
     underground = {
         1455,  -- Forgefer / Ironforge
@@ -281,8 +343,6 @@ SG.Zones = {
         I(2974),  -- Blackmaw Hold
         "Alcaz Prison", "The Hall of Thanes",
     },
-    -- Pas encore de liste officielle selon la source. Candidats probables,
-    -- a verifier avec l'infobulle de l'objet sur place :
     volcanic = {
         1428,   -- Steppes ardentes / Burning Steppes
         1427,   -- Gorge des Vents brulants / Searing Gorge
@@ -293,6 +353,27 @@ SG.Zones = {
         1422,  -- Maleterres de l'Ouest
         I(289),  -- Scholomance
         I(329),  -- Stratholme
+    },
+    zoneSilverlaine = {
+        1420,    -- Clairières de Tirisfal
+        1421,    -- Forêt des Pins-Argentés
+        I(33),   -- Donjon d'Ombrecroc
+    },
+    zoneAgamaggan = {
+        1413,    -- Les Tarides
+        1441,    -- Mille pointes
+        I(47),   -- Kraal de Tranchebauge
+        I(129),  -- Souilles de Tranchebauge
+    },
+    zoneSwampRoamer = {
+        1445,    -- Marécage d'Âprefange
+        1435,    -- Marais des Chagrins
+    },
+    zoneHyjal = {
+        2482,    -- Mount Hyjal
+    },
+    zoneArena = {
+        "Battle Ring", "The Maul",   -- noms : /sg zone sur place pour mettre les identifiants
     },
 }
 
