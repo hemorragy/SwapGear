@@ -65,7 +65,8 @@ local function Money(copper)
     local g = math.floor(copper / 10000)
     local s = math.floor((copper % 10000) / 100)
     if g > 0 then return ("%dpo %02dpa"):format(g, s) end
-    return ("%dpa %02dpc"):format(s, copper % 100)
+    if s > 0 then return ("%dpa %02dpc"):format(s, copper % 100) end
+    return ("%dpc"):format(copper % 100)
 end
 
 -- ----------------------------------------------------------------------------
@@ -1055,6 +1056,8 @@ local function Build()
         r:Hide()
         rows[i] = r
     end
+    -- d'autres modules (onglet Caisses) peuvent s'accrocher à la fenêtre
+    if NS.OnWritsFrameBuilt then NS.OnWritsFrameBuilt(fr) end
     return fr
 end
 
@@ -1259,6 +1262,17 @@ end)
 
 NS.OnToggle("writs", function(on) if not on and frame then frame:Hide() end end)
 NS.WritsUpdateUI = function() if UpdateUI then UpdateUI() end end
+-- outils partagés avec l'onglet Caisses
+NS.WritsAPI = {
+    Money = Money,
+    SafeFrame = SafeFrame,
+    MakeButton = MakeButton,
+    AuctionatorAPI = AuctionatorAPI,
+    ShowInAuctionator = ShowInAuctionator,
+    ShowInBlizzardAH = ShowInBlizzardAH,
+    Settings = S,
+    D = D,
+}
 
 SLASH_SWAPGEARWRITS1 = "/writs"
 SlashCmdList.SWAPGEARWRITS = function(msg)
@@ -1266,6 +1280,11 @@ SlashCmdList.SWAPGEARWRITS = function(msg)
     if msg and msg:lower():match("debug") then
         S().debug = not S().debug
         Print("debug", S().debug and "activé" or "désactivé", "| API de l'HV :", tostring(ApiKind()))
+        return
+    end
+    if msg and (msg:lower():match("caisse") or msg:lower():match("crate")) then
+        ShowFrame()
+        if NS.ShowCratesTab then NS.ShowCratesTab() end
         return
     end
     if frame and frame:IsShown() then frame:Hide() else ShowFrame() end

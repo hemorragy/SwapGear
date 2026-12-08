@@ -16,4 +16,6 @@ MarkTrack.lua
 LootClickFix.lua
 Writs_Data.lua
 Writs.lua
+Crates_Data.lua
+Crates.lua
 Options.lua
