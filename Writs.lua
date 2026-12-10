@@ -43,8 +43,19 @@ local function S()
         if w.autoShow == true then w.autoShow = nil end
         w.defaultsV = 2
     end
-    if w.expert == nil then w.expert = 1.2 end
-    if w.artisan == nil then w.artisan = 2.2 end
+    -- patch 1.60.1 : Writs à usage unique, mieux payées -> nouveaux seuils
+    -- (seulement si les anciens seuils par défaut n'avaient pas été changés)
+    if w.defaultsV == 2 then
+        if w.journeyman == nil or w.journeyman == 0 then w.journeyman = nil end
+        if w.expert == 1.2 then w.expert = nil end
+        if w.artisan == 2.2 then w.artisan = nil end
+        w.defaultsV = 3
+    end
+    if w.journeyman == nil then w.journeyman = 1 end
+    if w.expert == nil then w.expert = 2.5 end
+    if w.artisan == nil then w.artisan = 6 end
+    if w.skipDone == nil then w.skipDone = true end   -- ignorer les Writs déjà rendues par ce perso
+    w.questIDs = w.questIDs or {}     -- quête de chaque Writ (identifiant d'objet -> identifiant de quête)
     if w.autoShow == nil then w.autoShow = false end
     if w.atrMaxAge == nil then w.atrMaxAge = 1 end   -- prix Auctionator acceptés jusqu'à N jours
     if w.useAuctionator == nil then w.useAuctionator = true end   -- afficher les objets dans Auctionator
@@ -119,6 +130,88 @@ local function WritPrefix()
     end
     return "Craftsman's Writ"
 end
+
+-- ----------------------------------------------------------------------------
+--  Writs déjà rendues (patch 1.60.1 : chaque Writ ne se fait qu'une fois)
+--  Chaque Writ est une quête « Craftsman's Writ: X » ; le jeu sait si ce
+--  personnage l'a terminée (C_QuestLog.IsQuestFlaggedCompleted). On retrouve
+--  l'identifiant de quête de chaque Writ en demandant au jeu le titre des
+--  quêtes de la plage utilisée par les Writs (94212, 94359, ...).
+-- ----------------------------------------------------------------------------
+local QUEST_FROM, QUEST_TO = 94000, 94800
+local questPending, questProbed, byTitle = {}, false, nil
+
+local function Norm(t) return (t or ""):lower():gsub("[^%w]", "") end
+
+local function CharDone()
+    SwapGearCharDB = SwapGearCharDB or {}
+    SwapGearCharDB.writsDone = SwapGearCharDB.writsDone or {}
+    return SwapGearCharDB.writsDone
+end
+
+local function BuildTitleIndex()
+    byTitle = {}
+    for _, d in ipairs(NS.WritData) do
+        byTitle[Norm(WritName(d))] = d
+        byTitle[Norm("Craftsman's Writ: " .. d.item)] = d
+    end
+end
+
+local function GetQuestTitle(qid)
+    if C_QuestLog and C_QuestLog.GetTitleForQuestID then return C_QuestLog.GetTitleForQuestID(qid) end
+    return nil
+end
+
+-- renvoie la Writ correspondant à cette quête (et retient l'identifiant)
+local function LearnQuest(qid)
+    local title = GetQuestTitle(qid)
+    if not title then return nil, false end
+    if not byTitle then BuildTitleIndex() end
+    local d = byTitle[Norm(title)]
+    if d then S().questIDs[d.writ] = qid end
+    return d, true
+end
+
+local function ProbeQuests()
+    if questProbed then return end
+    local q = S().questIDs
+    local missing = 0
+    for _, d in ipairs(NS.WritData) do if not q[d.writ] then missing = missing + 1 end end
+    if missing == 0 then return end
+    questProbed = true
+    BuildTitleIndex()          -- les noms des Writs sont chargés depuis la connexion
+    for qid = QUEST_FROM, QUEST_TO do
+        local _, known = LearnQuest(qid)
+        if not known and C_QuestLog and C_QuestLog.RequestLoadQuestByID then
+            questPending[qid] = true
+            pcall(C_QuestLog.RequestLoadQuestByID, qid)
+        end
+    end
+end
+
+local function WritDone(d)
+    if CharDone()[d.writ] then return true end
+    local qid = S().questIDs[d.writ]
+    if qid and C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+        return C_QuestLog.IsQuestFlaggedCompleted(qid) and true or false
+    end
+    return false
+end
+
+-- Writ à ignorer pour ce personnage ?
+local function SkipWrit(d)
+    return S().skipDone and WritDone(d)
+end
+
+local function CountDone()
+    local n, known = 0, 0
+    for _, d in ipairs(NS.WritData) do
+        if WritDone(d) then n = n + 1 end
+        if S().questIDs[d.writ] then known = known + 1 end
+    end
+    return n, known
+end
+NS.WritsDoneInfo = CountDone
 
 -- ----------------------------------------------------------------------------
 --  Accès à l'hôtel des ventes (API Classic : QueryAuctionItems)
@@ -359,8 +452,10 @@ local function Finish(err)
     if err then
         SetStatus("|cffff4444Arrêt : " .. tostring(err) .. "|r")
     else
-        SetStatus(("%d bonne(s) affaire(s) trouvée(s)%s."):format(#scan.results,
-            scan.quick and " (scan rapide, prix vérifiés en direct)" or ""))
+        local done = S().skipDone and CountDone() or 0
+        SetStatus(("%d bonne(s) affaire(s) trouvée(s)%s.%s"):format(#scan.results,
+            scan.quick and " (scan rapide, prix vérifiés en direct)" or "",
+            done > 0 and (" |cff888888%d Writ(s) déjà faite(s) ignorée(s).|r"):format(done) or ""))
     end
 end
 
@@ -384,6 +479,9 @@ local function Candidates(minWrit)
     local cands = {}
     for _, d in ipairs(NS.WritData) do
         local th, wp = Threshold(d.tier), minWrit[d.writ]
+        if SkipWrit(d) then
+            th = nil
+        end
         if th and WritOwned(d) then
             -- Writ déjà dans les sacs : elle ne coûte rien, même si l'HV n'en a plus
             cands[#cands + 1] = { data = d, writPrice = wp or 0, writOwned = true }
@@ -717,7 +815,7 @@ local function StartScan(quick)
         local cands = {}
         for _, d in ipairs(NS.WritData) do
             local th, wp = Threshold(d.tier), minWrit[d.writ]
-            if th and wp and wp <= th then cands[#cands + 1] = { data = d, writPrice = wp } end
+            if th and wp and wp <= th and not SkipWrit(d) then cands[#cands + 1] = { data = d, writPrice = wp } end
         end
         if #cands == 0 then Finish() return end
 
@@ -1208,7 +1306,8 @@ for _, e in ipairs({ "PLAYER_LOGIN", "AUCTION_HOUSE_SHOW", "AUCTION_HOUSE_CLOSED
                      "ITEM_SEARCH_RESULTS_UPDATED", "COMMODITY_SEARCH_RESULTS_UPDATED",
                      "COMMODITY_PRICE_UPDATED", "COMMODITY_PURCHASE_SUCCEEDED", "COMMODITY_PURCHASE_FAILED",
                      "AUCTION_HOUSE_PURCHASE_COMPLETED", "BID_ADDED", "UI_ERROR_MESSAGE",
-                     "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN" }) do
+                     "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN",
+                     "QUEST_DATA_LOAD_RESULT", "QUEST_TURNED_IN" }) do
     pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, ...)
@@ -1229,8 +1328,26 @@ ev:SetScript("OnEvent", function(_, event, ...)
        or event == "COMMODITY_PURCHASE_SUCCEEDED" or event == "COMMODITY_PURCHASE_FAILED" then
         return            -- seulement utiles pendant un achat (voir BuyModern)
     end
+    if event == "QUEST_DATA_LOAD_RESULT" then
+        local qid = ...
+        if qid and questPending[qid] then
+            questPending[qid] = nil
+            LearnQuest(qid)
+        end
+        return
+    elseif event == "QUEST_TURNED_IN" then
+        local qid = ...
+        local d = qid and LearnQuest(qid)
+        if d then
+            CharDone()[d.writ] = true
+            if UpdateUI then UpdateUI() end
+        end
+        return
+    end
     if event == "PLAYER_LOGIN" then
         RequestNames()
+        -- une fois les noms des Writs chargés : retrouver la quête de chaque Writ
+        C_Timer.After(10, ProbeQuests)
     elseif event == "AUCTION_HOUSE_SHOW" then
         ahOpen = true
         if NS.IsEnabled("writs") and S().autoShow then ShowFrame() end
@@ -1280,6 +1397,20 @@ SlashCmdList.SWAPGEARWRITS = function(msg)
     if msg and msg:lower():match("debug") then
         S().debug = not S().debug
         Print("debug", S().debug and "activé" or "désactivé", "| API de l'HV :", tostring(ApiKind()))
+        return
+    end
+    if msg and msg:lower():match("fait") then
+        local n, known = CountDone()
+        Print(("%d Writ(s) déjà rendue(s) par ce personnage. Quête connue pour %d / %d Writs.%s")
+            :format(n, known, #NS.WritData, S().skipDone and "" or " (option « ignorer » désactivée)"))
+        local names = {}
+        for _, d in ipairs(NS.WritData) do if WritDone(d) then names[#names + 1] = d.item end end
+        if #names > 0 then Print(table.concat(names, ", ")) end
+        local miss = {}
+        for _, d in ipairs(NS.WritData) do
+            if not S().questIDs[d.writ] then miss[#miss + 1] = ("%s (%s, objet %d)"):format(WritName(d), d.tier, d.writ) end
+        end
+        if #miss > 0 then Print("|cffff9933Quête introuvable pour :|r " .. table.concat(miss, ", ")) end
         return
     end
     if msg and (msg:lower():match("caisse") or msg:lower():match("crate")) then

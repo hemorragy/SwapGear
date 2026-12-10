@@ -131,6 +131,14 @@ local function Build()
     al:SetText("Ouvrir la fenêtre des Writs avec l'hôtel des ventes (sinon : /writs)")
     auto:SetScript("OnClick", function(self) NS.WritSettings().autoShow = self:GetChecked() and true or false end)
     checks._writsAuto = auto
+    y = y - 30
+
+    local skip = SafeFrame("CheckButton", "SwapGearOpt_writsSkip", panel, "UICheckButtonTemplate")
+    skip:SetSize(26, 26)
+    skip:SetPoint("TOPLEFT", 16, y - 4)
+    CheckLabel(skip):SetText("Ignorer les Writs déjà rendues par ce personnage (usage unique depuis le patch 1.60.1)")
+    skip:SetScript("OnClick", function(self) NS.WritSettings().skipDone = self:GetChecked() and true or false end)
+    checks._writsSkip = skip
 end
 
 local function Refresh()
@@ -148,6 +156,7 @@ local function Refresh()
     end
     checks._writsAuto:SetChecked(w.autoShow == true)
     checks._writsAtr:SetChecked(w.useAuctionator ~= false)
+    checks._writsSkip:SetChecked(w.skipDone ~= false)
 end
 panel:SetScript("OnShow", Refresh)
 
