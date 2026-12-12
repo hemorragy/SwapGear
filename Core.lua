@@ -81,6 +81,31 @@ function SG.InZone(list)
     return false
 end
 
+-- Comme InZone, mais dit à quel point ça correspond (pour départager deux listes) :
+-- 3 = la sous-zone est dans la liste, 2 = l'instance ou la zone, 1 = la carte, 0 = non
+function SG.ZoneMatch(list)
+    if not list then return 0 end
+    local instID = SG.CurrentInstance()
+    local id, mapName
+    if not instID then id, mapName = SG.CurrentZone() end
+    local zone, real, sub = GetZoneText(), GetRealZoneText(), GetSubZoneText()
+    local best = 0
+    for _, z in ipairs(list) do
+        local t, lvl = type(z), 0
+        if t == "number" then
+            if z == id then lvl = 1 end
+        elseif t == "table" then
+            if z.instance and z.instance == instID then lvl = 2 end
+        elseif sub ~= "" and z == sub and sub ~= real then
+            lvl = 3
+        elseif z == zone or z == real or z == mapName or (sub ~= "" and z == sub) then
+            lvl = 2
+        end
+        if lvl > best then best = lvl end
+    end
+    return best
+end
+
 -- ----------------------------------------------------------------------------
 --  Inventaire (cache reconstruit seulement quand les sacs changent)
 -- ----------------------------------------------------------------------------
@@ -128,6 +153,14 @@ local function CheckCondition(c)
     if not fn and SG.Zones and SG.Zones[name] then
         -- chaque liste de SG.Zones est utilisable directement comme condition
         fn = function() return SG.InZone(SG.Zones[name]) end
+    end
+    if not fn and name:match("^mob:") then
+        -- "mob:mortvivant" : type de créature d'ici, d'après les listes
+        -- SG.Zones.mob_<type> de Config.lua SEULEMENT (la plus précise gagne :
+        -- sous-zone > instance/zone > carte). Les réglages de MarkTrack
+        -- (MT.Instances, /mtrack ici) ne comptent pas pour SwapGear.
+        local want = SG.MobNormalize and SG.MobNormalize(name:sub(5)) or name:sub(5)
+        fn = function() return SG.MobFromZones and SG.MobFromZones() == want end
     end
     if not fn then
         if not SG._warned then SG._warned = {} end
@@ -476,6 +509,7 @@ end
 -- ----------------------------------------------------------------------------
 function SG.Refresh()
     if not SG.ready then return end
+    pcall(SG.UpdateWeaponReminder)
     if not SG.IsEnabled("swapgear") then btn:Hide(); return end
     if InCombatLockdown() or UnitIsDeadOrGhost("player") then
         btn:Hide(); return
@@ -540,6 +574,144 @@ local function QueueRefresh()
     C_Timer.After(0.1, function() pending = false; SafeRefresh() end)
 end
 
+-- ----------------------------------------------------------------------------
+--  Armes : rappel à l'écran (le moteur de swap ne gère pas les armes)
+--  Une règle sur une arme (main droite, main gauche, bouclier, tenu en main,
+--  arme à distance, relique) n'est pas équipée automatiquement : un rappel
+--  s'affiche « Équipe X ». Clic (hors combat) = équiper. Quand la règle n'est
+--  plus active, rappel pour remettre l'arme d'avant.
+--  Option dans Config.lua : SG.WeaponReminder = false pour le couper.
+--  Une arme à une main pour la main gauche : ajouter slot = 17 à la règle.
+-- ----------------------------------------------------------------------------
+local WEAPON_SLOT = {
+    INVTYPE_WEAPON = 16, INVTYPE_2HWEAPON = 16, INVTYPE_WEAPONMAINHAND = 16,
+    INVTYPE_WEAPONOFFHAND = 17, INVTYPE_SHIELD = 17, INVTYPE_HOLDABLE = 17,
+    INVTYPE_RANGED = 18, INVTYPE_RANGEDRIGHT = 18, INVTYPE_THROWN = 18, INVTYPE_RELIC = 18,
+}
+local WEAPON_SLOT_NAME = { [16] = "main droite", [17] = "main gauche", [18] = "distance / relique" }
+
+local function WeaponSlotOf(rule)
+    local _, _, _, loc = GetItemInfoInstant(rule.item)
+    local slot = loc and WEAPON_SLOT[loc]
+    if not slot then return nil end
+    return rule.slot or slot, loc == "INVTYPE_2HWEAPON"
+end
+
+local function IsWeaponRuleItem(id)
+    for _, r in ipairs(SG.Rules or {}) do
+        if r.item == id and WeaponSlotOf(r) then return true end
+    end
+    return false
+end
+
+-- liste des rappels : { item, slot, rule, back = true si c'est pour remettre l'arme d'avant }
+function SG.WeaponTodo()
+    local todo = {}
+    if SG.WeaponReminder == false then return todo end
+    SwapGearCharDB.weaponHome = SwapGearCharDB.weaponHome or {}
+    local home = SwapGearCharDB.weaponHome
+    local wanted, twoHand = {}, false
+    for _, rule in ipairs(SG.Rules or {}) do
+        local slot, is2H = WeaponSlotOf(rule)
+        if slot and not wanted[slot] then
+            local equipped = GetInventoryItemID("player", slot) == rule.item
+            if (bagItems[rule.item] or equipped) and LevelOK(rule.item) and SG.RuleActive(rule) then
+                wanted[slot] = rule
+                if slot == 16 and is2H then twoHand = true end
+            end
+        end
+    end
+    if twoHand then wanted[17] = nil end
+    for _, slot in ipairs({ 16, 17, 18 }) do
+        local cur = GetInventoryItemID("player", slot)
+        local rule = wanted[slot]
+        if rule then
+            if cur ~= rule.item then
+                todo[#todo + 1] = { item = rule.item, slot = slot, rule = rule }
+            end
+        elseif home[slot] and (cur == nil or IsWeaponRuleItem(cur)) then
+            -- plus aucune règle : remettre l'arme d'avant, si elle est dans les sacs
+            -- (main gauche vide à cause d'une arme à deux mains de règle : idem,
+            -- sauf si une arme à deux mains est encore voulue)
+            local hid = GetItemInfoInstant(home[slot])
+            if hid and hid ~= cur and bagItems[hid] and not (slot == 17 and twoHand) then
+                todo[#todo + 1] = { item = hid, link = home[slot], slot = slot, back = true }
+            end
+        elseif home[slot] and cur and not IsWeaponRuleItem(cur) then
+            home[slot] = nil      -- revenu à la normale (ou changé à la main)
+        end
+    end
+    return todo
+end
+
+local wrTodo     -- rappel affiché
+local wr = CreateFrame("Button", "SwapGearWeaponReminder", UIParent)
+wr:SetSize(380, 44)
+wr:SetPoint("TOP", UIParent, "TOP", 0, -200)
+wr:SetFrameStrata("HIGH")
+wr:RegisterForClicks("LeftButtonUp")
+wr:Hide()
+wr.icon = wr:CreateTexture(nil, "ARTWORK")
+wr.icon:SetSize(36, 36)
+wr.icon:SetPoint("LEFT", 0, 0)
+wr.text = wr:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+wr.text:SetPoint("TOPLEFT", wr.icon, "TOPRIGHT", 8, -2)
+wr.text:SetJustifyH("LEFT")
+wr.sub = wr:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+wr.sub:SetPoint("TOPLEFT", wr.text, "BOTTOMLEFT", 0, -3)
+wr.sub:SetJustifyH("LEFT")
+
+local function WhyText(rule)
+    if not rule or not rule.when then return "" end
+    local parts = {}
+    for _, c in ipairs(rule.when) do if type(c) == "string" then parts[#parts + 1] = c end end
+    return #parts > 0 and (" — " .. table.concat(parts, ", ")) or ""
+end
+
+function SG.UpdateWeaponReminder()
+    if not (SG.ready and SG.IsEnabled("swapgear")) or UnitIsDeadOrGhost("player") then wr:Hide() return end
+    local todo = SG.WeaponTodo()
+    local t = todo[1]
+    if not t then wr:Hide() wrTodo = nil return end
+    wrTodo = t
+    wr.icon:SetTexture(GetItemIcon(t.item))
+    local name = ItemName(t.item, t.rule)
+    wr.text:SetText((t.back and "Remets " or "Équipe ") .. name)
+    local more = #todo > 1 and ("  |cff888888(+%d autre%s)|r"):format(#todo - 1, #todo > 2 and "s" or "") or ""
+    wr.sub:SetText(("%s%s · %s%s"):format(WEAPON_SLOT_NAME[t.slot], t.back and "" or WhyText(t.rule),
+        InCombatLockdown() and "|cffff6666en combat : à la main|r" or "|cff88ff88clic : équiper|r", more))
+    wr:Show()
+end
+
+wr:SetScript("OnClick", function(self)
+    local t = wrTodo
+    if not t or InCombatLockdown() then return end
+    if not t.back then
+        -- on retient l'arme portée avant, pour le rappel de retour
+        local cur = GetInventoryItemID("player", t.slot)
+        local home = SwapGearCharDB.weaponHome
+        if cur and not IsWeaponRuleItem(cur) then home[t.slot] = GetInventoryItemLink("player", t.slot) end
+        -- une arme à deux mains libère la main gauche : on la retient aussi
+        local _, _, _, loc = GetItemInfoInstant(t.item)
+        local off = GetInventoryItemID("player", 17)
+        if t.slot == 16 and loc == "INVTYPE_2HWEAPON" and off and not IsWeaponRuleItem(off) then
+            home[17] = GetInventoryItemLink("player", 17)
+        end
+    else
+        SwapGearCharDB.weaponHome[t.slot] = nil
+    end
+    EquipItemByName(t.link or t.item, t.slot)
+end)
+wr:SetScript("OnEnter", function(self)
+    if not wrTodo then return end
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetItemByID(wrTodo.item)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("SwapGear ne change pas les armes tout seul : clic pour l'équiper (hors combat).", 0.6, 0.6, 0.6, true)
+    GameTooltip:Show()
+end)
+wr:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 ev:SetScript("OnEvent", function(self, event, ...)
@@ -579,7 +751,8 @@ SlashCmdList.SWAPGEAR = function(msg)
     if msg == "zone" then
         local instID, instName = SG.CurrentInstance()
         if instID then
-            Print(("instance: %s -> |cffffd100{ instance = %s }|r"):format(tostring(instName), tostring(instID)))
+            Print(("instance: %s -> |cffffd100{ instance = %s }|r | sous-zone: |cffffd100%s|r"):format(
+                tostring(instName), tostring(instID), GetSubZoneText() or ""))
         else
             local id, name = SG.CurrentZone()
             Print(("zone: %s -> |cffffd100%s|r | sous-zone: %s"):format(
@@ -591,8 +764,19 @@ SlashCmdList.SWAPGEAR = function(msg)
         end
         table.sort(cats)
         Print("types de zone actifs ici : " .. (#cats > 0 and table.concat(cats, ", ") or "aucun"))
+        if SG.MobFromZones then
+            local mob = SG.MobFromZones()
+            Print("créatures ici (SwapGear) : " .. (mob and ("|cffffd100mob:" .. mob .. "|r")
+                or "aucune liste SG.Zones.mob_… ne correspond"))
+        end
+        if SG.MobHere then
+            local mob, src = SG.MobHere()
+            if mob then Print(("pistage MarkTrack ici : %s [%s]"):format(mob, tostring(src))) end
+        end
     elseif msg == "speed" then
         Print(("vitesse: %.1f%%"):format(GetUnitSpeed("player") / 7 * 100))
+    elseif msg == "bloque" or msg == "blocked" then
+        if SG.BlockedReport then SG.BlockedReport() end
     elseif msg == "status" or msg == "debug" then
         local function yn(v) return v and "|cff00ff00oui|r" or "|cffff4444non|r" end
         local n = 0; for _ in pairs(bagItems) do n = n + 1 end
@@ -643,6 +827,7 @@ SlashCmdList.SWAPGEAR = function(msg)
         Print("commandes disponibles :")
         print(C .. "/sg help|r - cette aide")
         print(C .. "/sg status|r - état de chaque règle (en sac, conditions V/F, plan, erreurs)")
+        print(C .. "/sg bloque|r - actions bloquées par le jeu (pour me les envoyer)")
         print(C .. "/sg swap|r - même effet qu'un clic sur le bouton (pour macro/keybind)")
         print(C .. "/sg show|r - force l'affichage du bouton (pour le retrouver)")
         print(C .. "/sg reset|r - recentre le bouton et rescanne les sacs")

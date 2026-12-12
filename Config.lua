@@ -33,6 +33,12 @@ SG.Rules = {
     { item = 18470 , name = "Royal Seal of Eldre'Thalas (Druid)", when = { "forest" } },   -- forêt : esprit (druide)
     { item = 18469 , name = "Royal Seal of Eldre'Thalas (Priest)", when = { "underground" } },   -- souterrain : esprit (prêtre)
 
+    -- ----- ilvl 61 ----------------------------------------------------------
+    { item = 13209 , name = "Seal of the Dawn", when = { "mob:mortvivant" } },   -- ap undead
+    { item = 19812 , name = "Rune of the Dawn", when = { "mob:mortvivant" } },   -- sp undead
+    { item = 280071, name = "Flamebreak Talisman", when = { "mob:elementaire" } },  -- ap elem
+    { item = 22314 , name = "Huntsman's Harpoon", when = { "mob:bete" } },  -- ap bete
+
     -- ----- ilvl 60 ----------------------------------------------------------
     { item = 287043, name = "Predaceous Band", when = { "!mounted", "!instance", "forest" } },   -- forêt : vitesse à pied (anneau)
     { item = 12930 , name = "Briarwood Reed", when = { "swamp" } },   -- marais : sp x2
@@ -185,10 +191,9 @@ SG.Zones = {
         I(309),  -- Zul'Gurub
         I(2974),  -- Blackmaw Hold
         I(3001),  -- The Shaper's Terrace
-        -- zones propres a Forever (nom FR a verifier avec /sg zone) :
-        "Darkspear Islands", "Shen'dralas",
-        "Excavation Site: Wetlands", "Gilneas",
-        "Krol'dok Stronghold", "Ruins of Gilneas", "Valanaar",
+        "Darkspear Islands", "Gilneas", "Ruins of Gilneas",
+        "Blackmaw Den", "Fungi Forest", "Lair of the Seer",
+        "Shen'dralas", "Krol'dok Stronghold", "Excavation Site: Wetlands",
     },
     swamp = {
         1439,  -- Sombrivage / Darkshore
@@ -203,6 +208,8 @@ SG.Zones = {
         I(43),   -- Cavernes des Lamentations / Wailing Caverns
         I(2970), -- The Drowned City
         I(3001),  -- The Shaper's Terrace
+        "The Undergrove", "Blackmaw Den", "Fungi Forest", "Lair of the Seer",
+        "Silken Hollow",
         "Excavation Site: Wetlands",
     },
     wasteland = {
@@ -228,8 +235,8 @@ SG.Zones = {
         I(47),   -- Kraal de Tranchebauge / Razorfen Kraul
         I(329),  -- Stratholme
         I(209),  -- Zul'Farrak
-        "Ruines de Lordaeron", "Ruins of Lordaeron",
-        "Shen'dralas",
+        "Vault of Chains", "Vor'danar Prison",
+        "Ruins of Lordaeron", "Shen'dralas",
     },
     haunted = {
         1430,  -- Defile de Deuillevent / Deadwind Pass
@@ -253,8 +260,10 @@ SG.Zones = {
         I(209),  -- Zul'Farrak
         I(309),  -- Zul'Gurub
         I(2970), -- The Drowned City
+        I(3052), -- The Barrow Deep
         "Ruines de Lordaeron", "Ruins of Lordaeron",
         "Shen'dralas", "Gilneas", "Ruins of Gilneas", "The Hall of Thanes",
+        "The Undergrove", "Verdant Labyrinth",
     },
     mountain = {
         1416,  -- Montagnes d'Alterac
@@ -289,6 +298,7 @@ SG.Zones = {
         1426,  -- Dun Morogh
         1452,  -- Berceau-de-l'Hiver / Winterspring
         I(30),   -- Vallee d'Alterac
+        "Southern Peaks", "Lucent Grotto", "Seat of the Raven", "Shimmering Cavern",
     },
     city = {
         1457,  -- Darnassus
@@ -322,7 +332,8 @@ SG.Zones = {
         I(2974),  -- Blackmaw Hold
         "Baie-du-Butin", "Booty Bay", "Gadgetzan", "Long-guet", "Everlook",
         "Mont Rochenoire", "Blackrock Mountain", "Portes d'Ahn'Qiraj", "Gates of Ahn'Qiraj",
-        "Dalaran", "Manor Mistmantle", "Gilneas", "Valanaar", "Ruins of Gilneas", 
+        "Dalaran", "Manor Mistmantle", "Gilneas", "Valanaar", "Ruins of Gilneas",
+        "Seat of the Raven", "Vault of Chains", "Vor'danar Prison",
         "Ruins of Lordaeron", "The Hall of Thanes", "Alcaz Prison", "City of Dalaran", "Krol'dok Stronghold",
     },
     underground = {
@@ -340,7 +351,10 @@ SG.Zones = {
         I(34),   -- La Prison
         I(70),   -- Uldaman
         I(43),   -- Cavernes des Lamentations
-        I(2974),  -- Blackmaw Hold
+        I(2974), -- Blackmaw Hold
+        I(3052), -- The Barrow Deep
+        "The Undergrove", "Seat of the Raven", "Shimmering Cavern", "Lucent Grotto",
+        "Vault of Chains", "Vor'danar Prison",
         "Alcaz Prison", "The Hall of Thanes",
     },
     volcanic = {
@@ -373,9 +387,20 @@ SG.Zones = {
         2482,    -- Mount Hyjal
     },
     zoneArena = {
-        "Battle Ring", "The Maul",   -- noms : /sg zone sur place pour mettre les identifiants
+        "Battle Ring", "The Maul",
     },
+    mob_mortvivant = {
+        I(289),  -- Scholomance
+        I(329),  -- Stratholme
+    }
+    mob_bete = {
+        I(3001),  -- The Shaper's Terrace
+        "Silken Hollow",         -- Chillhowl The Barrow Deeps
+        "Shimmering Cavern"      -- Khalith The Barrow Deeps
+    },
+    -- mob_humanoide, mob_demon, mob_elementaire, mob_geant, mob_draconien
 }
+
 
 -- ----------------------------------------------------------------------------
 --  CONDITIONS REUTILISABLES

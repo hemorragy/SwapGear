@@ -74,6 +74,82 @@ local function ChoiceFor(id, instanceType)
 end
 
 -- ----------------------------------------------------------------------------
+--  Type de créature « ici » : sous-zone d'abord, puis instance entière.
+--  En raid les créatures sont illisibles (valeurs secrètes) mais la sous-zone
+--  l'est : on associe à la main chaque sous-zone à un type (MT.Subzones et
+--  /mtrack ici). Utilisé par MarkTrack (pistage) ET SwapGear (conditions
+--  "mob:bete"...), pour toutes les classes.
+-- ----------------------------------------------------------------------------
+local function SubText()
+    local sub = GetSubZoneText and GetSubZoneText() or ""
+    if Secret(sub) or sub == "" then sub = GetRealZoneText and GetRealZoneText() or "" end
+    if Secret(sub) then sub = "" end
+    return sub
+end
+
+-- clés possibles d'un bloc de sous-zones : identifiant d'instance, ou nom de zone (extérieur)
+local function PlaceKeys()
+    local keys = {}
+    local id = CurrentInstance()
+    if id then keys[#keys + 1] = id end
+    local zone = GetRealZoneText and GetRealZoneText()
+    if zone and zone ~= "" and not Secret(zone) then keys[#keys + 1] = zone end
+    return keys
+end
+
+local function SubzoneChoice(sub)
+    if sub == "" then return nil end
+    local saved = MarkTrackDB and MarkTrackDB.subzones
+    for _, k in ipairs(PlaceKeys()) do
+        local v = saved and saved[k] and saved[k][sub]
+        if v then return Normalize(v), "/mtrack ici (sous-zone)" end
+    end
+end
+
+-- Listes SG.Zones.mob_<type> de Config.lua : zones, sous-zones, { instance = N }.
+-- Renvoie le type de la liste qui correspond le mieux (sous-zone > instance/zone > carte).
+local function ZoneListChoice()
+    if not (NS.Zones and NS.ZoneMatch) then return nil, 0 end
+    local best, bestLvl, bestKey = nil, 0, nil
+    for key, list in pairs(NS.Zones) do
+        local t = type(key) == "string" and key:match("^mob_(.+)$")
+        if t then
+            local lvl = NS.ZoneMatch(list)
+            if lvl > bestLvl or (lvl == bestLvl and lvl > 0 and key < bestKey) then
+                best, bestLvl, bestKey = Normalize(t), lvl, key
+            end
+        end
+    end
+    return best, bestLvl, bestKey
+end
+
+-- renvoie type, source, sous-zone. Priorité, du plus précis au plus large :
+--   /mtrack ici (sous-zone) > SG.Zones.mob_* par sous-zone > /mtrack ici (instance)
+--   > SG.Zones.mob_* par instance/zone > MT.Instances > SG.Zones.mob_* par carte
+local function MobHere()
+    local sub = SubText()
+    local choice, source = SubzoneChoice(sub)
+    if choice then return choice, source, sub end
+    local lc, lvl, key = ZoneListChoice()
+    if lc and lvl >= 3 then return lc, "Config.lua SG.Zones." .. key, sub end
+    local id, _, instanceType = CurrentInstance()
+    if id and MarkTrackDB and MarkTrackDB.overrides[id] then
+        return Normalize(MarkTrackDB.overrides[id]), "/mtrack ici (instance)", sub
+    end
+    if lc and lvl >= 2 then return lc, "Config.lua SG.Zones." .. key, sub end
+    if id and MarkTrackDB then
+        choice, source = ChoiceFor(id, instanceType)
+        if choice then return choice, source, sub end
+    end
+    if lc then return lc, "Config.lua SG.Zones." .. key, sub end
+    return nil, nil, sub
+end
+NS.MobHere = MobHere
+-- pour SwapGear : UNIQUEMENT les listes SG.Zones.mob_* (pas MT.Instances ni /mtrack ici)
+NS.MobFromZones = function() return (ZoneListChoice()) end
+NS.MobNormalize = Normalize
+
+-- ----------------------------------------------------------------------------
 --  Pistage via la minicarte
 -- ----------------------------------------------------------------------------
 local function TrackingInfo(i)
@@ -118,7 +194,9 @@ local function Apply(spellID, tries)
         return
     end
     if active or tries >= MAX_TRIES then return end
-    if InCombatLockdown() and blockedInCombat then pending = spellID; return end
+    -- jamais en combat (le jeu peut le bloquer et afficher sa fenêtre
+    -- « SwapGear a été bloqué ») : on le fera à la sortie du combat
+    if InCombatLockdown() then pending = spellID; return end
     -- on attend la fin d'un éventuel temps de recharge global
     local wait = Remaining(spellID)
     if wait > 0.02 then
@@ -138,25 +216,46 @@ end
 
 -- Lance le pistage prévu pour l'instance courante
 local warned = {}
+local lastApply = { id = nil, t = 0 }
+local lastChoice           -- dernier type appliqué automatiquement (sous-zone ou instance)
+local CheckResurrect       -- défini plus bas
 local function ApplyForInstance(reason)
     local id, name, instanceType = CurrentInstance()
-    if not id then return end
+    if not id then
+        -- hors instance : seulement si la sous-zone est réglée
+        local c, _, sub = MobHere()
+        if c and c ~= "aucun" and TYPES[c] and c ~= lastChoice then
+            lastChoice = c
+            Print(("%s : pistage des %s."):format(sub, TYPES[c].label))
+            Apply(TYPES[c].spell)
+        end
+        return
+    end
+    -- le jeu signale parfois deux fois la même entrée : on ignore la 2e
+    if reason == "entrée" and lastApply.id == id and GetTime() - lastApply.t < 10 then
+        D("déjà appliqué il y a moins de 10 s pour", tostring(name))
+        return
+    end
+    lastApply.id, lastApply.t = id, GetTime()
     MarkTrackDB.names = MarkTrackDB.names or {}
     MarkTrackDB.names[id] = name                 -- pour les commentaires de l'export
-    local choice, source = ChoiceFor(id, instanceType)
-    D(("%s : %s (id %s, %s) -> %s [%s]"):format(reason, tostring(name), tostring(id),
+    local choice, source, sub = MobHere()
+    D(("%s : %s / %s (id %s, %s) -> %s [%s]"):format(reason, tostring(name), tostring(sub), tostring(id),
         tostring(instanceType), tostring(choice), tostring(source)))
+    lastChoice = choice
     if choice == "aucun" then return end
     local t = choice and TYPES[choice]
     if t then
-        Print(("%s : pistage des %s."):format(name, t.label))
+        local where = (source and source:find("sous%-zone") and sub ~= name) and (name .. " / " .. sub) or name
+        Print(("%s : pistage des %s."):format(where, t.label))
         Apply(t.spell)
     elseif choice then
         Print(("type inconnu \"%s\" pour %s (%s)."):format(choice, name, source))
     elseif not warned[id] then
         warned[id] = true
         Print(("aucun pistage défini pour %s (id %d). |cffffd100/mtrack ici humanoide|r "
-            .. "(ou bete, mortvivant, demon, elementaire, geant, draconien, aucun)"):format(name, id))
+            .. "(ou bete, mortvivant, demon, elementaire, geant, draconien, aucun)"
+            .. (instanceType == "raid" and " — en raid, réglé par sous-zone" or "")):format(name, id))
     end
 end
 
@@ -309,13 +408,36 @@ end
 -- ----------------------------------------------------------------------------
 local f = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
-                     "PLAYER_DEAD", "PLAYER_REGEN_ENABLED", "ADDON_ACTION_BLOCKED",
-                     "MINIMAP_UPDATE_TRACKING", "SPELLS_CHANGED", "ZONE_CHANGED_NEW_AREA" }) do
+                     "PLAYER_DEAD", "PLAYER_REGEN_ENABLED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN",
+                     "MINIMAP_UPDATE_TRACKING", "SPELLS_CHANGED", "ZONE_CHANGED_NEW_AREA",
+                     "ZONE_CHANGED", "ZONE_CHANGED_INDOORS" }) do
     pcall(f.RegisterEvent, f, e)
 end
 
 local lastInstance          -- instance dans laquelle on a déjà lancé le pistage
 local wasDead = false
+
+-- Résurrection : on relance le pistage dès qu'on est vraiment vivant et hors
+-- combat (en combat le jeu refuse ; on attend la fin du combat). Appelé à
+-- plusieurs moments après la résurrection, à la sortie de combat et toutes les
+-- secondes tant qu'on attend : une résurrection immédiate ne peut plus être ratée.
+CheckResurrect = function()
+    if MT.OnResurrect == false then wasDead = false return end
+    if not wasDead then return end
+    if not (NS.IsEnabled("marktrack") and NS.MarkTrackEligible and NS.MarkTrackEligible()) then return end
+    if not CurrentInstance() then wasDead = false return end      -- ressuscité dehors
+    if UnitIsDeadOrGhost("player") or InCombatLockdown() then return end
+    wasDead = false
+    D("résurrection détectée : relance du pistage")
+    ApplyForInstance("résurrection")
+end
+C_Timer.NewTicker(1, function()
+    if UnitIsDeadOrGhost("player") then
+        if CurrentInstance() then wasDead = true end       -- au cas où PLAYER_DEAD serait raté
+    elseif wasDead then
+        pcall(CheckResurrect)
+    end
+end)
 
 local function OnEvent(_, event, a1, a2)
     if event == "ADDON_LOADED" then
@@ -323,6 +445,7 @@ local function OnEvent(_, event, a1, a2)
         MarkTrackDB = MarkTrackDB or {}
         MarkTrackDB.overrides = MarkTrackDB.overrides or MarkTrackDB.byInstance or {}
         MarkTrackDB.byInstance = nil          -- ancien nom
+        MarkTrackDB.subzones = MarkTrackDB.subzones or {}   -- [instance ou zone][sous-zone] = type
         -- conversion des anciens réglages (numéros) en mots
         for id, v in pairs(MarkTrackDB.overrides) do
             if type(v) ~= "string" then MarkTrackDB.overrides[id] = Normalize(v) end
@@ -336,26 +459,34 @@ local function OnEvent(_, event, a1, a2)
         local id = CurrentInstance()
         if not id then
             lastInstance = nil
+            lastChoice = nil
+            lastApply.id = nil            -- sortie : la prochaine entrée compte
         elseif isReload then
             lastInstance = id                 -- un /reload n'est pas une entrée
         elseif id ~= lastInstance or isLogin then
             lastInstance = id
             C_Timer.After(1.5, function() ApplyForInstance("entrée") end)
         end
+    elseif event == "ZONE_CHANGED" or event == "ZONE_CHANGED_INDOORS" or event == "ZONE_CHANGED_NEW_AREA" then
+        -- changement de sous-zone : nouveau type ? (petit délai : les limites
+        -- de sous-zone « clignotent » quand on marche dessus)
+        local sub = SubText()
+        C_Timer.After(1.5, function()
+            if SubText() ~= sub or UnitIsDeadOrGhost("player") then return end
+            local c = MobHere()
+            if c and c ~= lastChoice then ApplyForInstance("sous-zone") end
+        end)
     elseif event == "PLAYER_DEAD" then
         wasDead = true
-    elseif (event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST") and MT.OnResurrect ~= false then
-        -- PLAYER_ALIVE arrive aussi quand on libère l'esprit (fantôme) :
-        -- on vérifie qu'on est vraiment vivant
-        C_Timer.After(1, function()
-            if wasDead and CurrentInstance() and not UnitIsDeadOrGhost("player") then
-                wasDead = false
-                ApplyForInstance("résurrection")
-            end
-        end)
+    elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
+        -- PLAYER_ALIVE arrive aussi quand on libère l'esprit (fantôme), et
+        -- juste après une résurrection le jeu peut encore nous dire « mort »
+        -- un court instant : on vérifie plusieurs fois (voir CheckResurrect)
+        for _, d in ipairs({ 0.5, 1.5, 3, 6 }) do C_Timer.After(d, CheckResurrect) end
     elseif event == "PLAYER_REGEN_ENABLED" then
         if pending then local s = pending; pending = nil; Apply(s) end
-    elseif event == "ADDON_ACTION_BLOCKED" and a1 == ADDON and trackingAttempt then
+        CheckResurrect()
+    elseif (event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN") and a1 == ADDON and trackingAttempt then
         -- (le module Writs partage le même nom d'addon : on ne réagit que si
         -- MarkTrack vient lui-même de demander un changement de pistage)
         if InCombatLockdown() then
@@ -379,6 +510,7 @@ NS.MarkTrackEligible = Eligible
 
 local seenErrors = {}
 f:SetScript("OnEvent", function(self, event, ...)
+    if event ~= "ADDON_LOADED" and NS.OldAddonLoaded("MarkTrack") then return end   -- l'ancien addon s'en charge
     if event ~= "ADDON_LOADED" and not (NS.IsEnabled("marktrack") and Eligible()) then
         alert:Hide()
         return
@@ -401,17 +533,58 @@ SlashCmdList.MARKTRACK = function(msg)
     if not ok then Print("|cffff4444ERREUR|r", tostring(err)) end
 end
 SlashHandler = function(msg)
-    if not NS.IsEnabled("marktrack") then
-        Print("module désactivé (/sg options pour l'activer).") return
-    end
-    if select(2, UnitClass("player")) ~= "HUNTER" then
-        Print("réservé aux chasseurs.") return
-    end
     msg = (msg or ""):match("^%s*(.-)%s*$")
     local cmd, arg = msg:match("^(%S*)%s*(.-)$")
     cmd = (cmd or ""):lower()
+    local isHunter = select(2, UnitClass("player")) == "HUNTER"
+    -- les réglages de sous-zone servent aussi aux conditions de SwapGear : toutes classes
+    local forAll = { ici = true, here = true, sz = true, zone = true, instance = true, export = true,
+                     reset = true, status = true, [""] = true, help = true }
+    if not isHunter and not forAll[cmd] then
+        Print("réservé aux chasseurs.") return
+    end
+    if not forAll[cmd] and not NS.IsEnabled("marktrack") then
+        Print("module désactivé (/sg options pour l'activer).") return
+    end
 
+    -- /mtrack ici : en raid (ou dehors) -> la sous-zone ; en donjon -> l'instance
     if cmd == "ici" or cmd == "here" then
+        local id, _, instanceType = CurrentInstance()
+        cmd = (id and instanceType ~= "raid") and "instance" or "sz"
+    end
+
+    if cmd == "sz" or cmd == "zone" then
+        local sub = SubText()
+        local keys = PlaceKeys()
+        local key = keys[1]
+        if not key or sub == "" then Print("sous-zone illisible ici.") return end
+        local id, iname = CurrentInstance()
+        local word = Normalize(arg ~= "" and arg or nil)
+        MarkTrackDB.subzones[key] = MarkTrackDB.subzones[key] or {}
+        if word == "defaut" or word == "default" then
+            MarkTrackDB.subzones[key][sub] = nil
+            Print(("%s : réglage de sous-zone retiré."):format(sub))
+        elseif word == "aucun" or (word and TYPES[word]) then
+            MarkTrackDB.subzones[key][sub] = word
+            if id then MarkTrackDB.names = MarkTrackDB.names or {}; MarkTrackDB.names[id] = iname end
+            Print(("%s%s : %s."):format(id and (iname .. " / ") or "", sub,
+                word == "aucun" and "pas de type (rien)" or ("créatures « " .. TYPES[word].label .. " »")))
+            Print("|cff888888(/mtrack export pour les lignes à coller dans Config.lua, listes SG.Zones.mob_...)|r")
+            if word ~= "aucun" and isHunter and NS.IsEnabled("marktrack") then
+                lastChoice = word
+                Apply(TYPES[word].spell)
+            end
+        elseif word then
+            Print("type inconnu. Possibles : bete, humanoide, mortvivant, demon, elementaire, geant, draconien, aucun, defaut")
+        else
+            local c, source = MobHere()
+            Print(("%s : %s [%s]"):format(sub,
+                c and (TYPES[c] and TYPES[c].label or c) or "rien de défini", tostring(source or "-")))
+        end
+        return
+    end
+
+    if cmd == "instance" then
         local id, name, instanceType = CurrentInstance()
         if not id then Print("à utiliser dans une instance.") return end
         local word = Normalize(arg ~= "" and arg or nil)
@@ -426,7 +599,7 @@ SlashHandler = function(msg)
             Print(("%s : %s."):format(name, word == "aucun" and "pas de pistage automatique"
                 or ("pistage des " .. TYPES[word].label)))
             Print("ligne pour MarkTrack_Config.lua : |cffffd100" .. ConfigLine(id, word, name):gsub("^%s+", "") .. "|r")
-            if word ~= "aucun" then Apply(TYPES[word].spell) end
+            if word ~= "aucun" and isHunter then lastChoice = word; Apply(TYPES[word].spell) end
         elseif word then
             Print("type inconnu. Possibles : bete, humanoide, mortvivant, demon, elementaire, geant, draconien, aucun, defaut")
         else
@@ -442,9 +615,35 @@ SlashHandler = function(msg)
             n = n + 1
         end
         table.sort(lines)
+        if n > 0 then table.insert(lines, 1, "-- à mettre dans MT.Instances = { ... }") end
+        -- sous-zones -> listes SG.Zones.mob_<type> de Config.lua
+        local byType = {}
+        for key, subs in pairs(MarkTrackDB.subzones or {}) do
+            local where = type(key) == "number" and (MarkTrackDB.names and MarkTrackDB.names[key] or tostring(key)) or key
+            for sub, choice in pairs(subs) do
+                if choice ~= "aucun" then
+                    byType[choice] = byType[choice] or {}
+                    table.insert(byType[choice], ("%q,   -- %s"):format(sub, where))
+                    n = n + 1
+                end
+            end
+        end
+        local types = {}
+        for t in pairs(byType) do types[#types + 1] = t end
+        table.sort(types)
+        if #types > 0 then
+            if #lines > 0 then lines[#lines + 1] = "" end
+            lines[#lines + 1] = "-- à ajouter dans Config.lua, dans les listes SG.Zones (fusionner si elles existent déjà)"
+            for _, t in ipairs(types) do
+                table.sort(byType[t])
+                lines[#lines + 1] = ("    mob_%s = {"):format(t)
+                for _, l in ipairs(byType[t]) do lines[#lines + 1] = "        " .. l end
+                lines[#lines + 1] = "    },"
+            end
+        end
         if n == 0 then Print("aucun réglage fait avec /mtrack ici.") return end
         local text = table.concat(lines, "\n") ..
-            "\n\n-- Une fois collé dans MarkTrack_Config.lua : /mtrack reset pour vider les réglages en jeu."
+            "\n\n-- Une fois collé (MarkTrack_Config.lua / Config.lua) : /mtrack reset pour vider les réglages en jeu."
         -- on laisse la ligne de chat se fermer avant d'ouvrir la fenêtre
         C_Timer.After(0.05, function()
             local ok, err = pcall(ShowExport, text)
@@ -456,6 +655,7 @@ SlashHandler = function(msg)
         end)
     elseif cmd == "reset" then
         wipe(MarkTrackDB.overrides)
+        wipe(MarkTrackDB.subzones)
         Print("réglages faits avec /mtrack ici effacés : seul MarkTrack_Config.lua compte maintenant.")
     elseif cmd == "go" then
         if HasTalent() == false then Print("Improved Tracking n'est pas pris : rien à faire.") return end
@@ -486,14 +686,18 @@ SlashHandler = function(msg)
         else
             Print("hors instance.")
         end
+        local mc, ms, sub = MobHere()
+        Print(("ici (%s) : %s [%s]"):format(sub, tostring(mc or "rien"), tostring(ms or "-")))
+        if not isHunter then return end
         for i = 1, C_Minimap.GetNumTrackingTypes() do
             local tname, active, sid = TrackingInfo(i)
             Print(("  %d. %s%s (sort %s)"):format(i, tostring(tname), active and " |cff00ff00[actif]|r" or "", tostring(sid)))
         end
     else
         Print("commandes :")
-        print("  |cffffd100/mtrack ici <type>|r - pistage de l'instance actuelle (+ ligne pour MarkTrack_Config.lua)")
-        print("  |cffffd100/mtrack ici|r - voir le réglage de l'instance actuelle")
+        print("  |cffffd100/mtrack ici <type>|r - type de créature ici : la SOUS-ZONE en raid (et dehors), l'instance en donjon")
+        print("  |cffffd100/mtrack sz <type>|r / |cffffd100/mtrack instance <type>|r - forcer sous-zone / instance entière")
+        print("  |cffffd100/mtrack ici|r - voir le réglage d'ici (type « defaut » pour retirer un réglage)")
         print("  |cffffd100/mtrack export|r - toutes les lignes à coller dans MarkTrack_Config.lua")
         print("  |cffffd100/mtrack reset|r - effacer les réglages faits en jeu")
         print("  |cffffd100/mtrack go|r - relancer le pistage de l'instance maintenant")

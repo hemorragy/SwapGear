@@ -5,7 +5,7 @@
 ## Version: 1.0.0
 ## IconTexture: Interface\Icons\INV_Misc_Food_54
 ## OptionalDeps: Auctionator
-## SavedVariables: SwapGearDB, MarkTrackDB
+## SavedVariables: SwapGearDB, MarkTrackDB, SwapGearLogDB
 ## SavedVariablesPerCharacter: SwapGearCharDB
 
 Modules.lua
@@ -18,4 +18,5 @@ Writs_Data.lua
 Writs.lua
 Crates_Data.lua
 Crates.lua
+DataLog.lua
 Options.lua
