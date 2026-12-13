@@ -775,6 +775,8 @@ SlashCmdList.SWAPGEAR = function(msg)
         end
     elseif msg == "speed" then
         Print(("vitesse: %.1f%%"):format(GetUnitSpeed("player") / 7 * 100))
+    elseif msg:match("^mobscan") then
+        if SG.MobScanCommand then SG.MobScanCommand(msg:match("^mobscan%s*(.*)$")) end
     elseif msg == "bloque" or msg == "blocked" then
         if SG.BlockedReport then SG.BlockedReport() end
     elseif msg == "status" or msg == "debug" then
@@ -828,6 +830,7 @@ SlashCmdList.SWAPGEAR = function(msg)
         print(C .. "/sg help|r - cette aide")
         print(C .. "/sg status|r - état de chaque règle (en sac, conditions V/F, plan, erreurs)")
         print(C .. "/sg bloque|r - actions bloquées par le jeu (pour me les envoyer)")
+        print(C .. "/sg mobscan|r - trouve les objets plus forts contre un type de créature (liste | tout | stop | reset)")
         print(C .. "/sg swap|r - même effet qu'un clic sur le bouton (pour macro/keybind)")
         print(C .. "/sg show|r - force l'affichage du bouton (pour le retrouver)")
         print(C .. "/sg reset|r - recentre le bouton et rescanne les sacs")

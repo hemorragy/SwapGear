@@ -19,4 +19,5 @@ Writs.lua
 Crates_Data.lua
 Crates.lua
 DataLog.lua
+MobScan.lua
 Options.lua
