@@ -582,7 +582,7 @@ SG.Zones = {
     mob_mortvivant = {
         I(289),  -- Scholomance
         I(329),  -- Stratholme
-    }
+    },
     mob_bete = {
         I(3001),  -- The Shaper's Terrace
         "Silken Hollow",         -- Chillhowl The Barrow Deeps
