@@ -67,7 +67,7 @@ SG.Rules = {
     { item = 18520 , name = "Barbarous Blade", when = { "mob:humanoide" } },   -- humanoide : +33 PA (deux mains)
     { item = 23082 , name = "Handguards of Undead Slaying", when = { "mob:mortvivant" } },   -- mortvivant : +30 PA (mains)
     { item = 23081 , name = "Handwraps of Undead Slaying", when = { "mob:mortvivant" } },   -- mortvivant : +30 PA (mains)
-    { item = 12709 , name = "Pip's Skinner", when = { "mob:bete" } },   -- bete : +30 PA (main droite)
+    -- { item = 12709 , name = "Pip's Skinner", when = { "mob:bete" } },   -- bete : +30 PA (main droite)
     { item = 23084 , name = "Gloves of Undead Cleansing", when = { "mob:mortvivant" } },   -- mortvivant : +18 dégâts des sorts (mains)
     { item = 13965 , name = "Blackhand's Breadth", when = { "mob:orc" } },   -- orc : effet spécial (bijou)
     { item = 13965 , name = "Blackhand's Breadth", when = { "mob:ogre" } },   -- ogre : effet spécial (bijou)
@@ -584,14 +584,21 @@ SG.Zones = {
         I(329),  -- Stratholme
     },
     mob_bete = {
-        I(3001),  -- The Shaper's Terrace
-        "Silken Hollow",         -- Chillhowl The Barrow Deeps
-        "Shimmering Cavern"      -- Khalith The Barrow Deeps
+        I(3001),                                                  -- The Shaper's Terrace
+        "Silken Hollow",                                          -- Khalith (The Barrow Deeps)
+        { sub = "Shimmering Cavern", before = "Chillhowl" },      -- Chillhowl (The Barrow Deeps), tant qu'il est vivant
+    },
+    mob_geant = {
+        { sub = "Shimmering Cavern", after = "Chillhowl" },       -- Amethrax (The Barrow Deeps), une fois Chillhowl tue
     },
     mob_humanoide = {
-        "Southern Peaks",     -- Priestess/Ala'ro Hyjal Summit
+        "Southern Peaks",       -- Priestess/Ala'ro Hyjal Summit
+        "Lair of the Seer",     -- Elder Tangleclaw The Barrow Deeps
     }
-    -- mob_demon, mob_elementaire, mob_geant, mob_draconien
+    mob_elementaire = {
+        "Fungi Forest",         -- Well of Sorrow The Barrow Deeps
+    }
+    -- mob_demon, mob_geant, mob_draconien
 }
 
 

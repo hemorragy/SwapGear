@@ -61,6 +61,78 @@ end
 --   nombres           -> uiMapID d'une zone extérieure (/sg zone)
 --   { instance = N }  -> donjon / raid / champ de bataille (instanceID, /sg zone)
 --   chaînes           -> nom de zone ou de sous-zone tel qu'affiché par le client
+-- ----------------------------------------------------------------------------
+--  Boss tués dans l'instance actuelle (sauvegarde de raid + kills de la session)
+--  Sert aux entrées de zone { sub = "...", after = "Boss" } / { ..., before = "Boss" }
+--  pour une sous-zone qui a plusieurs boss (ex : Shimmering Cavern, Chillhowl
+--  puis Amethrax).
+-- ----------------------------------------------------------------------------
+local killedSaved, killedNow, killedInst = {}, {}, nil
+local function IsSecretV(v) return issecretvalue and issecretvalue(v) or false end
+
+local function UpdateKilled()
+    local instName, _, _, _, _, _, _, instID = GetInstanceInfo()
+    if instID ~= killedInst then wipe(killedNow); killedInst = instID end
+    wipe(killedSaved)
+    if not SG.CurrentInstance() or IsSecretV(instName) then return end
+    local n = GetNumSavedInstances and GetNumSavedInstances() or 0
+    for i = 1, n do
+        local name, _, _, _, locked, _, _, _, _, _, numEnc = GetSavedInstanceInfo(i)
+        if name == instName and locked and type(numEnc) == "number" then
+            for j = 1, numEnc do
+                local boss, _, isKilled = GetSavedInstanceEncounterInfo(i, j)
+                if boss and isKilled then killedSaved[boss] = true end
+            end
+        end
+    end
+end
+
+function SG.BossKilled(name)
+    return (killedSaved[name] or killedNow[name]) and true or false
+end
+
+local bossFrame = CreateFrame("Frame")
+for _, e in ipairs({ "PLAYER_ENTERING_WORLD", "UPDATE_INSTANCE_INFO", "ENCOUNTER_END" }) do
+    pcall(bossFrame.RegisterEvent, bossFrame, e)
+end
+bossFrame:SetScript("OnEvent", function(_, event, id, name, _, _, success)
+    if event == "ENCOUNTER_END" then
+        if success == 1 and name and not IsSecretV(name) then
+            killedNow[name] = true
+            if SG.OnBossKilled then pcall(SG.OnBossKilled, name) end
+        end
+        C_Timer.After(2, function() if RequestRaidInfo then RequestRaidInfo() end end)
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        UpdateKilled()
+        if RequestRaidInfo then RequestRaidInfo() end
+    else
+        UpdateKilled()
+    end
+end)
+
+-- une entrée-table d'une liste de zones : { instance = N }, { sub = "..." },
+-- { zone = "..." }, avec en option after = "Boss" (boss tué) / before = "Boss"
+-- (pas encore tué). Renvoie le niveau de précision (0 = ne correspond pas).
+local function TableEntryLevel(z, instID, zone, real, sub)
+    local lvl = 0
+    if z.instance then
+        if z.instance ~= instID then return 0 end
+        lvl = 2
+    end
+    if z.zone then
+        if z.zone ~= zone and z.zone ~= real then return 0 end
+        lvl = math.max(lvl, 2)
+    end
+    if z.sub then
+        if sub == "" or z.sub ~= sub then return 0 end
+        lvl = 3
+    end
+    if lvl == 0 then return 0 end
+    if z.after and not SG.BossKilled(z.after) then return 0 end
+    if z.before and SG.BossKilled(z.before) then return 0 end
+    return lvl
+end
+
 function SG.InZone(list)
     if not list then return false end
     local instID = SG.CurrentInstance()
@@ -73,7 +145,7 @@ function SG.InZone(list)
         if t == "number" then
             if z == id then return true end
         elseif t == "table" then
-            if z.instance and z.instance == instID then return true end
+            if TableEntryLevel(z, instID, zone, real, sub) > 0 then return true end
         elseif z == zone or z == real or z == mapName or (sub ~= "" and z == sub) then
             return true
         end
@@ -95,7 +167,7 @@ function SG.ZoneMatch(list)
         if t == "number" then
             if z == id then lvl = 1 end
         elseif t == "table" then
-            if z.instance and z.instance == instID then lvl = 2 end
+            lvl = TableEntryLevel(z, instID, zone, real, sub)
         elseif sub ~= "" and z == sub and sub ~= real then
             lvl = 3
         elseif z == zone or z == real or z == mapName or (sub ~= "" and z == sub) then

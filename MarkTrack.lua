@@ -416,7 +416,7 @@ local f = CreateFrame("Frame")
 for _, e in ipairs({ "ADDON_LOADED", "PLAYER_ENTERING_WORLD", "PLAYER_ALIVE", "PLAYER_UNGHOST",
                      "PLAYER_DEAD", "PLAYER_REGEN_ENABLED", "ADDON_ACTION_BLOCKED", "ADDON_ACTION_FORBIDDEN",
                      "MINIMAP_UPDATE_TRACKING", "SPELLS_CHANGED", "ZONE_CHANGED_NEW_AREA",
-                     "ZONE_CHANGED", "ZONE_CHANGED_INDOORS" }) do
+                     "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "UPDATE_INSTANCE_INFO" }) do
     pcall(f.RegisterEvent, f, e)
 end
 
@@ -482,6 +482,12 @@ local function OnEvent(_, event, a1, a2)
             local c = MobHere()
             if c and c ~= lastChoice then ApplyForInstance("sous-zone") end
         end)
+    elseif event == "UPDATE_INSTANCE_INFO" then
+        -- un boss vient d'être tué : le type d'ici peut changer (ex : Shimmering
+        -- Cavern, Chillhowl puis Amethrax). En combat, Apply attend la fin.
+        if UnitIsDeadOrGhost("player") then return end
+        local c = MobHere()
+        if c and c ~= lastChoice then ApplyForInstance("boss tué") end
     elseif event == "PLAYER_DEAD" then
         wasDead = true
     elseif event == "PLAYER_ALIVE" or event == "PLAYER_UNGHOST" then
