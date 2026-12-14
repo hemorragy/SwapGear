@@ -234,8 +234,11 @@ function SG.ComputePlan(ignoreRules)
     local settling = GetTime() - swapTime < 2   -- un swap est peut-être en cours
     local equip, restore = {}, {}
 
+    SwapGearCharDB.lastSeen = SwapGearCharDB.lastSeen or {}
+    local lastSeen = SwapGearCharDB.lastSeen
     for _, g in pairs(groups) do
         local cur, home, homeLink, ready = {}, {}, {}, true
+        local dropped = {}      -- origine oubliée à l'instant (changement à la main)
         -- un échange en attente du serveur ou un inventaire pas encore chargé :
         -- on ne touche ni au plan ni à la mémoire de ce groupe
         for _, s in ipairs(g.slots) do
@@ -255,6 +258,7 @@ function SG.ComputePlan(ignoreRules)
                     -- changé à la main pour un objet hors règles : on oublie.
                     -- (un objet des règles au mauvais endroit = swap raté ou
                     -- interrompu, pas un choix du joueur : on garde la mémoire)
+                    dropped[s] = saved[s]
                     saved[s], ours[s] = nil, nil
                 end
             end
@@ -263,6 +267,31 @@ function SG.ComputePlan(ignoreRules)
             else
                 home[s], homeLink[s] = cur[s], GetInventoryItemLink("player", s)
             end
+        end
+
+        -- Un même objet « d'origine » pour deux slots = tu as déplacé à la main
+        -- un objet d'origine (ex : bijou 2 mis en slot 13 à la place du bijou 1).
+        -- On prend ton choix comme nouvelle base : l'objet reste là où tu l'as
+        -- mis, et l'autre slot reprend l'objet que tu as enlevé (bijou 1).
+        -- Sans ça, deux slots réclament le même objet -> échanges en boucle.
+        if ready and not settling then
+            for _, s in ipairs(g.slots) do
+                for _, t in ipairs(g.slots) do
+                    if s ~= t and home[s] and home[s] == home[t] and cur[s] == home[s] and cur[t] ~= home[t] then
+                        local prev = dropped[s] or lastSeen[s]
+                        local pid = prev and GetItemInfoInstant(prev)
+                        if pid and pid ~= home[s] then
+                            saved[t], ours[t] = prev, cur[t]
+                            home[t], homeLink[t] = pid, prev
+                        else
+                            saved[t], ours[t] = nil, nil
+                            home[t], homeLink[t] = cur[t], GetInventoryItemLink("player", t)
+                        end
+                        saved[s], ours[s] = nil, nil
+                    end
+                end
+            end
+            for _, s in ipairs(g.slots) do lastSeen[s] = GetInventoryItemLink("player", s) end
         end
 
         if ready then

@@ -190,7 +190,13 @@ local function Apply(spellID, tries)
     D(("Apply %s essai %d : index=%s actif=%s"):format(
         tostring(GetSpellName(spellID)), tries, tostring(index), tostring(active)))
     if not index then
-        Print("pistage introuvable :", GetSpellName(spellID) or spellID, "(sort pas encore appris ?)")
+        -- juste après un écran de chargement ou une résurrection, la liste des
+        -- pistages du jeu peut être encore vide : on réessaie avant de prévenir
+        if tries < MAX_TRIES then
+            C_Timer.After(1, function() Apply(spellID, tries + 1) end)
+        else
+            Print("pistage introuvable :", GetSpellName(spellID) or spellID, "(sort pas encore appris ?)")
+        end
         return
     end
     if active or tries >= MAX_TRIES then return end
