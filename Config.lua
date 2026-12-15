@@ -594,10 +594,10 @@ SG.Zones = {
     mob_humanoide = {
         "Southern Peaks",       -- Priestess/Ala'ro Hyjal Summit
         "Lair of the Seer",     -- Elder Tangleclaw The Barrow Deeps
-    }
+    },
     mob_elementaire = {
         "Fungi Forest",         -- Well of Sorrow The Barrow Deeps
-    }
+    },
     -- mob_demon, mob_geant, mob_draconien
 }
 
