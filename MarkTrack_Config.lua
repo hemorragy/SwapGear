@@ -36,6 +36,7 @@ MT.Instances = {
     [289] = "mortvivant",   -- Scholomance
     [329] = "mortvivant",   -- Stratholme
     [2974] = "humanoide",   -- Blackmaw hold
+    [2981] = "humanoide",   -- Hyjal Summit
     [3001] = "bete",        -- The Shaper's Terrace
 
     -- ===== Raids =====

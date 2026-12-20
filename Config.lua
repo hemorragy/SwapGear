@@ -26,42 +26,76 @@ SG.Rules = {
     { item = 19812 , name = "Rune of the Dawn",       when = { "argent" } },   -- sp
     { item = 12846 , name = "Argent Dawn Commission", when = { "argent" } },   -- base
 
-
-
+    -- ===== Tout le reste, par ilvl décroissant ===============================
+    -- (à ilvl égal : PA, puis dégâts des sorts, puis mana, autres, résistances)
+    -- Les lignes « -- { ... } » sont désactivées (bonus d'ensemble seul, ou désactivé par toi) :
+    -- retire le « -- » du début pour les activer.
 
     -- ----- ilvl 75 --------------------------------------------------------
-    { item = 278504, name = "Gharalis' Nightmare", when = { "mob:mortvivant" } },   -- mortvivant : +42 PA (cou)
+    { item = 278504, name = "Gharalis' Nightmare", when = { "mob:mortvivant" } },   -- mortvivant : +51 PA + autre effet (cou)
+    { item = 18715 , name = "Lok'delar, Stave of the Ancient Keepers", when = { "mob:demon" } },   -- demon : +45 PA (deux mains)
+
+    -- ----- ilvl 72 --------------------------------------------------------
+    { item = 278655, name = "Felclaw Gauntlets", when = { "mob:humanoide" } },   -- humanoide : +45 PA (mains)
+    { item = 278980, name = "Hunter's Trophy", when = { "mob:humanoide" } },   -- humanoide : +33 PA (cou)
+    { item = 278925, name = "Skullforged Pauldrons", when = { "mob:demon" } },   -- demon : +33 PA (épaules)
+    { item = 278473, name = "Sky-Shorn Bracers", when = { "mob:draconien" } },   -- draconien : +39 PA (poignets)
+    { item = 278973, name = "Warhide Vest", when = { "mob:demon" } },   -- demon : +33 PA (torse)
+    { item = 278487, name = "Wild God's Favor", when = { "mob:bete" } },   -- bete : +90 PA (bijou)
+    { item = 278395, name = "Band of the Bound Wyrm", when = { "mob:demon" } },   -- demon : +28 dégâts des sorts (anneau)
+    { item = 278476, name = "Bark of the Scale", when = { "mob:draconien" } },   -- draconien : +33 dégâts des sorts (bijou)
+    { item = 278976, name = "Footpads of Final Judgment", when = { "mob:humanoide" } },   -- humanoide : +30 dégâts des sorts (pieds)
+    { item = 291869, name = "Wild God's Blessing", when = { "mob:bete" } },   -- bete : +53 dégâts des sorts (bijou)
+    { item = 278990, name = "Left Tusk of Umbrinoth", when = { "mob:demon" } },   -- demon : effet spécial (proc) (bijou)
+    { item = 280573, name = "Right Tusk of Umbrinoth", when = { "mob:demon" } },   -- demon : effet spécial (proc) (bijou)
+
+    -- ----- ilvl 70 --------------------------------------------------------
+    { item = 278678, name = "Drazhuul, Harvester of Empires", when = { "mob:demon" } },   -- demon : +75 PA (deux mains)
+    { item = 278227, name = "Dreadmire Hatchet", when = { "mob:elementaire" } },   -- elementaire : +42 PA (une main)
+    { item = 278670, name = "Edge of Obsession", when = { "mob:demon" } },   -- demon : +33 PA (une main)
+    { item = 278937, name = "Flickerstep Treads", when = { "mob:elementaire" } },   -- elementaire : +33 PA (pieds)
+    { item = 278390, name = "Godhunter Grips", when = { "mob:bete" } },   -- bete : +24 PA (mains)
+    { item = 276786, name = "Quel'Shalla, the Perfect Darkness", when = { "mob:demon" } },   -- demon : effet spécial (proc) (une main)
+    { item = 278410, name = "Spaulders of the King's Hunt", when = { "mob:bete" } },   -- bete : +30 PA (épaules)
+    { item = 278614, name = "Strataspike", when = { "mob:geant" } },   -- geant : +42 PA (deux mains)
+    { item = 278478, name = "Temerabor, Greatsword of Reckoning", when = { "mob:humanoide" } },   -- humanoide : +60 PA (deux mains)
+    { item = 278449, name = "Tunic of the Restless", when = { "mob:mortvivant" } },   -- mortvivant : +39 PA (torse)
+    { item = 278260, name = "Wraithfang Knives", when = { "mob:mortvivant" } },   -- mortvivant : +9 PA (jeté)
+    { item = 278217, name = "Wyr'raendor, the Rotcleaver", when = { "mob:elementaire" } },   -- elementaire : +30 PA + autre effet (deux mains)
+    { item = 278217, name = "Wyr'raendor, the Rotcleaver", when = { "mob:mortvivant" } },   -- mortvivant : +30 PA + autre effet (deux mains)
+    { item = 278217, name = "Wyr'raendor, the Rotcleaver", when = { "mob:plante" } },   -- plante : +30 PA + autre effet (deux mains)
+    { item = 278454, name = "Astralthorn Dagger", when = { "mob:elementaire" } },   -- elementaire : +28 dégâts des sorts (main droite)
+    { item = 278209, name = "Bandalar's Grasp", when = { "mob:demon" } },   -- demon : +26 dégâts des sorts (une main)
+    { item = 278964, name = "Darlissa's Embrace", when = { "mob:demon" } },   -- demon : +35 dégâts des sorts (torse)
+    { item = 278221, name = "Eventide Blade", when = { "mob:mortvivant" } },   -- mortvivant : +26 dégâts des sorts (main droite)
+    { item = 278668, name = "The Tangleclaw", when = { "mob:bete" } },   -- bete : +19 dégâts des sorts (main droite)
+    { item = 278461, name = "Secare'alas, Edge of Shattering Skies", when = { "mob:aile" } },   -- aile : effet spécial (proc) (une main)
+    { item = 278461, name = "Secare'alas, Edge of Shattering Skies", when = { "mob:draconien" } },   -- draconien : effet spécial (proc) (une main)
+    { item = 278229, name = "Soulrip Staff", when = { "mob:mortvivant" } },   -- mortvivant : effet spécial (proc) (deux mains)
+
+    -- ----- ilvl 68 --------------------------------------------------------
+    { item = 278435, name = "Bands of the Abyss", when = { "mob:mortvivant" } },   -- mortvivant : +39 PA (poignets)
+    { item = 18205 , name = "Eskhandar's Collar", when = { "mob:humanoide" } },   -- humanoide : +27 PA (cou)
+    { item = 278266, name = "Legionstriders", when = { "mob:demon" } },   -- demon : +36 PA (pieds)
+    { item = 278553, name = "Prestor's Stride", when = { "mob:humanoide" } },   -- humanoide : +30 PA (jambes)
+    { item = 278264, name = "Vaelorian's Clutches", when = { "mob:demon" } },   -- demon : +33 PA (mains)
+    { item = 278544, name = "Wildfang Chainmail", when = { "mob:bete" } },   -- bete : +45 PA (torse)
+    { item = 278254, name = "Footwraps of the Fallen Watch", when = { "mob:mortvivant" } },   -- mortvivant : +19 dégâts des sorts (pieds)
+    { item = 17064 , name = "Shard of the Scale", when = { "mob:draconien" } },   -- draconien : +33 dégâts des sorts (bijou)
+    { item = 278541, name = "Vest of Unshackled Beasts", when = { "mob:humanoide" } },   -- humanoide : +21 dégâts des sorts (torse)
+    { item = 278659, name = "Webwoven Sash", when = { "mob:bete" } },   -- bete : +28 dégâts des sorts (taille)
 
     -- ----- ilvl 65 --------------------------------------------------------
-    { item = 278435, name = "Bands of the Abyss", when = { "mob:mortvivant" } },   -- mortvivant : +24 PA (poignets)
-    { item = 278227, name = "Dreadmire Hatchet", when = { "mob:elementaire" } },   -- elementaire : +21 PA (une main)
-    { item = 278918, name = "Gemcutter's Grips", when = { "mob:elementaire" } },   -- elementaire : +18 PA (mains)
-    { item = 278390, name = "Godhunter Grips", when = { "mob:bete" } },   -- bete : +15 PA (mains)
-    { item = 278511, name = "Kaldorei Resistance Leggings", when = { "mob:demon" } },   -- demon : +30 PA (jambes)
-    { item = 278266, name = "Legionstriders", when = { "mob:demon" } },   -- demon : +18 PA (pieds)
-    { item = 278524, name = "Moon Guard Warhelm", when = { "mob:demon" } },   -- demon : +21 PA (tête)
-    { item = 278553, name = "Prestor's Stride", when = { "mob:humanoide" } },   -- humanoide : +30 PA (jambes)
-    { item = 278919, name = "Pulsewalker Boots", when = { "mob:elementaire" } },   -- elementaire : +18 PA (pieds)
-    { item = 278473, name = "Sky-Shorn Bracers", when = { "mob:draconien" } },   -- draconien : +15 PA (poignets)
-    { item = 278614, name = "Strataspike", when = { "mob:geant" } },   -- geant : +21 PA (deux mains)
-    { item = 278478, name = "Temerabor, Greatsword of Reckoning", when = { "mob:humanoide" } },   -- humanoide : +27 PA (deux mains)
-    { item = 278449, name = "Tunic of the Restless", when = { "mob:mortvivant" } },   -- mortvivant : +21 PA (torse)
-    { item = 278264, name = "Vaelorian's Clutches", when = { "mob:demon" } },   -- demon : +33 PA (mains)
-    { item = 278487, name = "Wild God's Favor", when = { "mob:bete" } },   -- bete : +81 PA (bijou)
-    { item = 278544, name = "Wildfang Chainmail", when = { "mob:bete" } },   -- bete : +21 PA (torse)
-    { item = 278260, name = "Wraithfang Knives", when = { "mob:mortvivant" } },   -- mortvivant : +9 PA (jeté)
-    { item = 278217, name = "Wyr'raendor, the Rotcleaver", when = { "mob:elementaire" } },   -- elementaire : +30 PA (deux mains)
-    { item = 278454, name = "Astralthorn Dagger", when = { "mob:elementaire" } },   -- elementaire : +14 dégâts des sorts (main droite)
-    { item = 278395, name = "Band of the Bound Wyrm", when = { "mob:demon" } },   -- demon : +12 dégâts des sorts (anneau)
-    { item = 278209, name = "Bandalar's Grasp", when = { "mob:demon" } },   -- demon : +18 dégâts des sorts (une main)
+    { item = 18204 , name = "Eskhandar's Pelt", when = { "mob:humanoide" } },   -- humanoide : +15 PA (dos)
+    { item = 278918, name = "Gemcutter's Grips", when = { "mob:elementaire" } },   -- elementaire : +33 PA (mains)
+    { item = 278511, name = "Kaldorei Resistance Leggings", when = { "mob:demon" } },   -- demon : +45 PA (jambes)
+    { item = 278524, name = "Moon Guard Warhelm", when = { "mob:demon" } },   -- demon : +63 PA (tête)
+    { item = 278919, name = "Pulsewalker Boots", when = { "mob:elementaire" } },   -- elementaire : +39 PA (pieds)
+    { item = 278421, name = "Spaulders of Lost Paths", when = { "mob:elementaire" } },   -- elementaire : +36 PA (épaules)
     { item = 278251, name = "Blightbark Hauberk", when = { "mob:elementaire" } },   -- elementaire : +16 dégâts des sorts (torse)
-    { item = 278221, name = "Eventide Blade", when = { "mob:mortvivant" } },   -- mortvivant : +12 dégâts des sorts (main droite)
-    { item = 278254, name = "Footwraps of the Fallen Watch", when = { "mob:mortvivant" } },   -- mortvivant : +19 dégâts des sorts (pieds)
     { item = 278419, name = "Old Gloomlurker Eye", when = { "mob:elementaire" } },   -- elementaire : +35 dégâts des sorts (bijou)
-    { item = 278668, name = "The Tangleclaw", when = { "mob:bete" } },   -- bete : +14 dégâts des sorts (main droite)
-    { item = 278541, name = "Vest of Unshackled Beasts", when = { "mob:humanoide" } },   -- humanoide : +11 dégâts des sorts (torse)
-    { item = 291869, name = "Wild God's Blessing", when = { "mob:bete" } },   -- bete : +47 dégâts des sorts (bijou)
-    { item = 19289 , name = "Darkmoon Card: Maelstrom", when = { "mob:aquatique" } },   -- aquatique : effet spécial (bijou)
+    { item = 19289 , name = "Darkmoon Card: Maelstrom", when = { "mob:aquatique" } },   -- aquatique : effet spécial (proc) (bijou)
+    { item = 278304, name = "Prism of Duality", when = { "mob:elfe" } },   -- elfe : effet spécial (proc) (bijou)
 
     -- ----- ilvl 63 --------------------------------------------------------
     { item = 18520 , name = "Barbarous Blade", when = { "mob:humanoide" } },   -- humanoide : +33 PA (deux mains)
@@ -69,11 +103,13 @@ SG.Rules = {
     { item = 23081 , name = "Handwraps of Undead Slaying", when = { "mob:mortvivant" } },   -- mortvivant : +30 PA (mains)
     -- { item = 12709 , name = "Pip's Skinner", when = { "mob:bete" } },   -- bete : +30 PA (main droite)
     { item = 23084 , name = "Gloves of Undead Cleansing", when = { "mob:mortvivant" } },   -- mortvivant : +18 dégâts des sorts (mains)
-    { item = 13965 , name = "Blackhand's Breadth", when = { "mob:orc" } },   -- orc : effet spécial (bijou)
-    { item = 13965 , name = "Blackhand's Breadth", when = { "mob:ogre" } },   -- ogre : effet spécial (bijou)
+    { item = 13965 , name = "Blackhand's Breadth", when = { "mob:ogre" } },   -- ogre : effet à utiliser (bijou)
+    { item = 13965 , name = "Blackhand's Breadth", when = { "mob:orc" } },   -- orc : effet à utiliser (bijou)
+    { item = 280032, name = "Bolt's Charged Eyeball", when = { "mob:dinosaure" } },   -- dinosaure : effet spécial (proc) (bijou)
+    { item = 18538 , name = "Treant's Bane", when = { "mob:plante" } },   -- plante : effet spécial (proc) (deux mains)
 
     -- ----- ilvl 62 --------------------------------------------------------
-    { item = 13246 , name = "Argent Avenger", when = { "mob:mortvivant" } },   -- mortvivant : +12 PA (une main)
+    { item = 13246 , name = "Argent Avenger", when = { "mob:mortvivant" } },   -- mortvivant : +12 PA + autre effet (une main)
     { item = 279910, name = "Beastslayer's Trident", when = { "mob:bete" } },   -- bete : +33 PA (deux mains)
     { item = 18737 , name = "Bone Slicing Hatchet", when = { "mob:mortvivant" } },   -- mortvivant : +9 PA (une main)
     { item = 18394 , name = "Demon Howl Wristguards", when = { "mob:demon" } },   -- demon : +12 PA (poignets)
@@ -88,15 +124,19 @@ SG.Rules = {
     { item = 18470 , name = "Royal Seal of Eldre'Thalas (Druid)", when = { "forest" } },   -- forêt : esprit (druide)
     { item = 18472 , name = "Royal Seal of Eldre'Thalas (Paladin)", when = { "haunted" } },   -- hanté : mana (paladin)
     { item = 18469 , name = "Royal Seal of Eldre'Thalas (Priest)", when = { "underground" } },   -- souterrain : esprit (prêtre)
+    { item = 18388 , name = "Stoneshatter", when = { "mob:golem" } },   -- golem : effet spécial (proc) (distance)
+    { item = 18388 , name = "Stoneshatter", when = { "mob:terre" } },   -- terre : effet spécial (proc) (distance)
+    { item = 18388 , name = "Stoneshatter", when = { "mob:titan" } },   -- titan : effet spécial (proc) (distance)
 
     -- ----- ilvl 61 --------------------------------------------------------
-    { item = 280071, name = "Flamebreak Talisman", when = { "mob:elementaire" } },  -- ap elem
-    { item = 22314 , name = "Huntsman's Harpoon", when = { "mob:bete" } },  -- ap bete
-    { item = 13209 , name = "Seal of the Dawn", when = { "mob:mortvivant" } },   -- ap undead
     { item = 18484 , name = "Cho'Rush's Blade", when = { "mob:humanoide" } },   -- humanoide : +30 PA (une main)
+    { item = 280071, name = "Flamebreak Talisman", when = { "mob:elementaire" } },  -- ap elem
     { item = 13957 , name = "Gargoyle Slashers", when = { "mob:mortvivant" } },   -- mortvivant : +18 PA (mains)
-    { item = 19812 , name = "Rune of the Dawn", when = { "mob:mortvivant" } },   -- sp undead
-    { item = 22321 , name = "Heart of Wyrmthalak", when = { "mob:orc" } },   -- orc : effet spécial (bijou)
+    { item = 22314 , name = "Huntsman's Harpoon", when = { "mob:bete" } },   -- bete : +36 PA (deux mains)
+    { item = 13209 , name = "Seal of the Dawn", when = { "mob:mortvivant" } },   -- mortvivant : +78 PA (bijou)
+    { item = 19812 , name = "Rune of the Dawn", when = { "mob:mortvivant" } },   -- mortvivant : +46 dégâts des sorts (bijou)
+    { item = 13382 , name = "Cannonball Runner", when = { "mob:mortvivant" } },   -- mortvivant : effet à utiliser (bijou)
+    { item = 22321 , name = "Heart of Wyrmthalak", when = { "mob:orc" } },   -- orc : effet spécial (proc) (bijou)
 
     -- ----- ilvl 60 --------------------------------------------------------
     { item = 15783 , name = "Beasthunter Dagger", when = { "mob:bete" } },   -- bete : +15 PA (une main)
@@ -109,8 +149,8 @@ SG.Rules = {
     { item = 12930 , name = "Briarwood Reed", when = { "swamp" } },   -- marais : sp x2
     { item = 287037, name = "Shaper's Robe", when = { "mob:bete" } },   -- bete : +26 dégâts des sorts (torse)
     { item = 18346 , name = "Threadbare Trousers", when = { "mob:mortvivant" } },   -- mortvivant : +23 dégâts des sorts (jambes)
+    { item = 10455 , name = "Chained Essence of Eranikus", when = { "mob:troll" } },   -- troll : effet à utiliser (bijou)
     { item = 287043, name = "Predaceous Band", when = { "!mounted", "!instance", "forest" } },   -- forêt : vitesse à pied (anneau)
-    { item = 10455 , name = "Chained Essence of Eranikus", when = { "mob:troll" } },   -- troll : effet spécial (bijou)
 
     -- ----- ilvl 59 --------------------------------------------------------
     { item = 275742, name = "Demonbane Blade", when = { "mob:demon" } },   -- demon : +45 PA (deux mains)
@@ -123,6 +163,9 @@ SG.Rules = {
     { item = 275296, name = "Deadwood Boomstick", when = { "mob:bete" } },   -- bete : +6 PA (distance)
     { item = 18323 , name = "Satyr's Bow", when = { "mob:elementaire" } },   -- elementaire : +6 PA (distance)
     { item = 12082 , name = "Wyrmhide Spaulders", when = { "mob:draconien" } },   -- draconien : +18 PA (épaules)
+    { item = 11815 , name = "Hand of Justice", when = { "mob:nain" } },   -- nain : effet spécial (proc) (bijou)
+    { item = 269741, name = "Scented Runewood Brooch", when = { "mob:furbolg" } },   -- furbolg : effet spécial (proc) (bijou)
+    { item = 18324 , name = "Waveslicer", when = { "mob:aquatique" } },   -- aquatique : effet spécial (proc) (deux mains)
 
     -- ----- ilvl 57 --------------------------------------------------------
     { item = 276338, name = "Claw of Shalla'kal", when = { "mob:bete" } },   -- bete : +24 PA (une main)
@@ -130,22 +173,25 @@ SG.Rules = {
     { item = 279893, name = "Nama's Cherished Necklace", when = { "mob:humanoide" } },   -- humanoide : +19 PA (cou)
     { item = 10659 , name = "Shard of the Splithooves", when = { "mob:demon" } },   -- demon : +21 PA (bijou)
     { item = 279892, name = "Wisdom of Ursol", when = { "forest" } },   -- forêt : mana/5s (cape)
+    { item = 274265, name = "Brush Cutter", when = { "mob:plante" } },   -- plante : effet spécial (proc) (une main)
+    { item = 274271, name = "Deadhead Blade", when = { "mob:plante" } },   -- plante : effet spécial (proc) (une main)
     { item = 279891, name = "Guidance of Ursoc", when = { "!mounted", "!instance", "forest" } },   -- forêt : vitesse à pied (cape)
     { item = 281598, name = "Rusthowl's Worn Collar", when = { "!mounted", "!instance", "zoneHyjal" } },   -- Hyjal : vitesse à pied (collier)
+    { item = 274270, name = "Weed Whacker", when = { "mob:plante" } },   -- plante : effet spécial (proc) (deux mains)
 
     -- ----- ilvl 55 --------------------------------------------------------
-    { item = 249470, name = "Molten Heart of the Mountain", when = { "volcanic" } },   -- volcanique : ap x2 (aucune zone confirmée)
     { item = 11907 , name = "Beastslayer", when = { "mob:bete" } },   -- bete : +36 PA (deux mains)
     { item = 12000 , name = "Limb Cleaver", when = { "mob:humanoide" } },   -- humanoide : +9 PA (deux mains)
-    { item = 249469, name = "Frozen Heart of the Mountain", when = { "snowy" } },   -- enneigé : sp givre/ombre x2
+    { item = 249470, name = "Molten Heart of the Mountain", when = { "volcanic" } },   -- volcanique : ap x2 (aucune zone confirmée)
     { item = 279833, name = "Courier's Clasp", when = { "mob:humanoide" } },   -- humanoide : +10 dégâts des sorts (cou)
+    { item = 249469, name = "Frozen Heart of the Mountain", when = { "snowy" } },   -- enneigé : sp givre/ombre x2
     { item = 19024 , name = "Arena Grand Master", when = { "zoneArena" } },   -- arène : dégâts subis réduits
     { item = 274760, name = "Everlook Delivery Bot", when = { "snowy" } },   -- enneigé : déclenchement 2x plus rapide
-    { item = 260205, name = "Highborne Research Tablet", when = { "mob:naga" } },   -- naga : effet spécial (bijou)
-    { item = 260205, name = "Highborne Research Tablet", when = { "mob:satyre" } },   -- satyre : effet spécial (bijou)
+    { item = 260205, name = "Highborne Research Tablet", when = { "mob:naga" } },   -- naga : effet spécial (proc) (bijou)
+    { item = 260205, name = "Highborne Research Tablet", when = { "mob:satyre" } },   -- satyre : effet spécial (proc) (bijou)
 
     -- ----- ilvl 54 --------------------------------------------------------
-    { item = 10805 , name = "Eater of the Dead", when = { "mob:mortvivant" } },   -- mortvivant : +15 PA (main droite)
+    { item = 10805 , name = "Eater of the Dead", when = { "mob:mortvivant" } },   -- mortvivant : +15 PA + autre effet (main droite)
     { item = 276738, name = "Katerina's Shanker", when = { "mob:humanoide" } },   -- humanoide : +21 PA (une main)
     { item = 10796 , name = "Drakestone", when = { "mob:draconien" } },   -- draconien : +11 dégâts des sorts (tenu main gauche)
 
@@ -154,6 +200,7 @@ SG.Rules = {
     { item = 11629 , name = "Houndmaster's Rifle", when = { "mob:bete" } },   -- bete : +12 PA (distance)
     { item = 272061, name = "Darkspear Voodoo Seal", when = { "forest" } },   -- forêt : mana/5s
     { item = 271903, name = "Enriched Seal", when = { "forest" } },   -- forêt : mana/5s
+    { item = 11750 , name = "Kindling Stave", when = { "mob:plante" } },   -- plante : effet spécial (proc) (deux mains)
     { item = 286556, name = "Winds of Tanaris", when = { "desert" } },   -- désert : ralentissement renforcé
     { item = 272060, name = "Relentless Raider's Seal", when = { "forest" } },   -- forêt : résistances
     { item = 271906, name = "Volunteer's Lucky Seal", when = { "forest" } },   -- forêt : résistances
@@ -161,12 +208,13 @@ SG.Rules = {
     -- ----- ilvl 52 --------------------------------------------------------
     { item = 10787 , name = "Atal'ai Gloves", when = { "mob:humanoide" } },   -- humanoide : +14 dégâts des sorts (mains)
     { item = 20512 , name = "Sanctified Orb", when = { "hauntedOrWasteland" } },   -- hanté/désolé : mana x2 (paladin)
+    { item = 19991 , name = "Devilsaur Eye", when = { "mob:bete" } },   -- bete : effet à utiliser (bijou)
     { item = 11302 , name = "Uther's Strength", when = { "hauntedOrWasteland" } },   -- hanté/désolé : bouclier sacré x2 (mêlée)
 
     -- ----- ilvl 51 --------------------------------------------------------
     { item = 270275, name = "Cleansed Vilebranch Medallion", when = { "forest" } },   -- forêt : ap x3
-    { item = 19120 , name = "Rune of the Guard Captain", when = { "forest" } },   -- forêt : ap x3
     { item = 284199, name = "Death Howl's Guise", when = { "mob:bete" } },   -- bete : +37 PA (tête)
+    { item = 19120 , name = "Rune of the Guard Captain", when = { "forest" } },   -- forêt : ap x3
     { item = 270276, name = "Cleansed Vilebranch Icon", when = { "forest" } },   -- forêt : sp x3
     { item = 270225, name = "Jewel of the Guard Captain", when = { "forest" } },   -- forêt : sp x3
 
@@ -176,7 +224,7 @@ SG.Rules = {
 
     -- ----- ilvl 48 --------------------------------------------------------
     { item = 286552, name = "Sandcaster's Mantle", when = { "mob:elementaire" } },   -- elementaire : +14 dégâts des sorts (épaules)
-    { item = 9467  , name = "Gahz'rilla Fang", when = { "mob:aquatique" } },   -- aquatique : effet spécial (une main)
+    { item = 9467  , name = "Gahz'rilla Fang", when = { "mob:aquatique" } },   -- aquatique : effet spécial (proc) (une main)
 
     -- ----- ilvl 47 --------------------------------------------------------
     { item = 275008, name = "Mugg's Crosser", when = { "mob:bete" } },   -- bete : +18 PA (une main)
@@ -186,11 +234,14 @@ SG.Rules = {
     { item = 282778, name = "Mark of the Red Flight", when = { "mob:draconien" } },   -- draconien : +12 PA (bijou)
 
     -- ----- ilvl 45 --------------------------------------------------------
-    { item = 286568, name = "Blisterpaw Bones", when = { "mob:humanoide" } },   -- humanoide : +20 PA (cou)
     { item = 286568, name = "Blisterpaw Bones", when = { "mob:bete" } },   -- bete : +20 PA (cou)
+    { item = 286568, name = "Blisterpaw Bones", when = { "mob:humanoide" } },   -- humanoide : +20 PA (cou)
     { item = 275040, name = "Head-Harvest Crossbow", when = { "mob:humanoide" } },   -- humanoide : +6 PA (distance)
     { item = 21565 , name = "Rune of Perfection", when = { "forest" } },   -- forêt : pénétration des sorts
     { item = 21567 , name = "Rune of Duty", when = { "forest" } },   -- forêt : résistances
+
+    -- ----- ilvl 44 --------------------------------------------------------
+    { item = 744   , name = "Thunderbrew's Boot Flask", when = { "mob:plante" } },   -- plante : effet à utiliser (bijou)
 
     -- ----- ilvl 43 --------------------------------------------------------
     { item = 279863, name = "Black Horn Necklace", when = { "city" } },   -- cité : soins/dégâts magiques x2 (collier)
@@ -200,6 +251,10 @@ SG.Rules = {
     { item = 287072, name = "Bladewhisper's Namesake", when = { "mob:humanoide" } },   -- humanoide : +8 PA (jeté)
     { item = 284708, name = "Demonstrike Emblem", when = { "mob:demon" } },   -- demon : +12 PA (cou)
     { item = 279880, name = "Ancient Voodoo Pouch", when = { "mob:mortvivant" } },   -- mortvivant : +12 dégâts des sorts (tenu main gauche)
+    { item = 867   , name = "Gloves of Holy Might", when = { "mob:mortvivant" } },   -- mortvivant : effet spécial (proc) (mains)
+    { item = 274963, name = "Rot-Covered Harpoon", when = { "mob:aquatique" } },   -- aquatique : effet spécial (proc) (deux mains)
+    { item = 274609, name = "Serpentbane Crown", when = { "mob:bete" } },   -- bete : effet à utiliser (tête)
+    { item = 274609, name = "Serpentbane Crown", when = { "mob:serpent" } },   -- serpent : effet à utiliser (tête)
 
     -- ----- ilvl 41 --------------------------------------------------------
     { item = 287071, name = "Goblin Switchblade", when = { "mob:bete" } },   -- bete : +10 PA (jeté)
@@ -579,9 +634,12 @@ SG.Zones = {
     zoneArena = {
         "Battle Ring", "The Maul",
     },
+
+    -- Type
     mob_mortvivant = {
         I(289),  -- Scholomance
         I(329),  -- Stratholme
+        "The Undergrove",       -- Gharalis the Abyssal / Kathris the Haunted (Hyjal Summit)
     },
     mob_bete = {
         I(3001),                                                  -- The Shaper's Terrace
@@ -592,13 +650,45 @@ SG.Zones = {
         { sub = "Shimmering Cavern", after = "Chillhowl" },       -- Amethrax (The Barrow Deeps), une fois Chillhowl tue
     },
     mob_humanoide = {
-        "Southern Peaks",       -- Priestess/Ala'ro Hyjal Summit
-        "Lair of the Seer",     -- Elder Tangleclaw The Barrow Deeps
+        I(209),  -- Zul'Farrak
+        "Southern Peaks",       -- Anara Chillwind/Elder Minderel/Tracker Stillwind (Hyjal Summit)
+        "Lair of the Seer",     -- Elder Tangleclaw (The Barrow Deeps)
+        "Seat of the Raven",    -- Sonya Darkhallow (The Barrow Deeps)
+        "Enfeeblement Chamber", -- Del'lynar Songwood (The Barrow Deeps)
+        { zone = "Hyjal Summit", before = "Bandalar, Summit Guardian", only = "mt" },   -- Bandalar, Summit Guardian (Hyjal Summit)
+        { sub = "The Rootspire", only = "mt" },                                         -- Bandalar, Summit Guardian (Hyjal Summit)
+        { sub = "Verdant Labyrinth", after = "Ancient of Decay", only = "mt" },         -- Time-Lost Battalion/Sylvestris (Hyjal Summit)
+        { sub = "Emerald Antechamber", before = "Council of Thorns", only = "mt" },     -- Council of Thorns (Hyjal Summit)
+        { sub = "Emerald Antechamber", after = "Nythus the Dreambound", only = "mt" },  -- The Wild King (Hyjal Summit)
     },
     mob_elementaire = {
-        "Fungi Forest",         -- Well of Sorrow The Barrow Deeps
+        "Fungi Forest",         -- Well of Sorrow (The Barrow Deeps)
+        { zone = "Hyjal Summit", after = "Bandalar, Summit Guardian", before = "Old Gloomlurker" },      -- Old Gloomlurker (Hyjal Summit)
+        { sub = "Verdant Labyrinth", before = "Ancient of Decay" },  -- Ancient of Decay (Hyjal Summit)
     },
-    -- mob_demon, mob_geant, mob_draconien
+    mob_draconien = {
+        I(249),  -- Repaire d'Onyxia
+        { sub = "Emerald Antechamber", after = "Council of Thorns", before = "Nythus the Dreambound" },       -- Nythus the Dreambound (Hyjal Summit)
+    },
+    mob_demon = {
+        "Prison of Desire",     -- Torment of the Sayaad (The Barrow Deeps)
+    },
+
+    -- Sous-type
+    mob_plante = {
+        { sub = "Verdant Labyrinth", before = "Ancient of Decay" },  -- Ancient of Decay (Hyjal Summit)
+    },
+    mob_aquatic = {
+        "Fungi Forest",         -- Well of Sorrow (The Barrow Deeps)
+    },
+    mob_troll = {
+        I(209),  -- Zul'Farrak
+    },
+    mob_aile = {
+        I(249),  -- Repaire d'Onyxia
+    },
+    -- mob_terre mob_golem mob_titan mob_orc mob_ogre mob_nain mob_elfe mob_naga mob_satyre
+    -- mob_gnome mob_murloc mob_furbolg mob_loup mob_worgen mob_porc mob_serpent mob_silithide mob_dinosaure
 }
 
 

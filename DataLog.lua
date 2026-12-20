@@ -148,36 +148,36 @@ local function BossFrames(tag)
     return any
 end
 
--- sauvegarde du raid : boss déjà tués dans CETTE instance
-local function LockInfo(tag)
-    local left, prev, total, done = Call(GetInstanceLockTimeRemaining)
-    Line("LOCK %s restant=%s précédente=%s boss=%s/%s", tag, V(left), V(prev), V(done), V(total))
-    if type(total) == "number" and GetInstanceLockTimeRemainingEncounter then
-        for i = 1, total do
-            local bname, _, killed = Call(GetInstanceLockTimeRemainingEncounter, i)
-            Line("LOCK   %d %s tué=%s", i, V(bname), V(killed))
-        end
-    end
-end
-
+-- sauvegarde du raid : boss déjà tués dans CETTE instance.
+-- (GetInstanceLockTimeRemaining* donne des valeurs fausses sur ce client :
+-- plus utilisé.) On n'écrit la liste que si elle a changé depuis la dernière fois.
+local lastSavedKey
 local function SavedList()
     local n = Call(GetNumSavedInstances)
-    if type(n) ~= "number" then Line("SAVED GetNumSavedInstances=%s", V(n)) return end
+    if type(n) ~= "number" then return end
     local myName = Call(GetInstanceInfo)
     for i = 1, n do
         local name, id, reset, diff, locked, ext, _, isRaid, maxP, diffName, numEnc, progress = Call(GetSavedInstanceInfo, i)
         if not IsSecret(name) and not IsSecret(myName) and name == myName then
-            Line("SAVED %s id=%s diff=%s(%s) locked=%s boss=%s/%s reset=%s", V(name), V(id), V(diffName), V(diff),
-                V(locked), V(progress), V(numEnc), V(reset))
+            local killed = {}
             if type(numEnc) == "number" and GetSavedInstanceEncounterInfo then
                 for j = 1, numEnc do
-                    local bname, _, killed = Call(GetSavedInstanceEncounterInfo, i, j)
-                    Line("SAVED   %d %s tué=%s", j, V(bname), V(killed))
+                    local bname, _, k = Call(GetSavedInstanceEncounterInfo, i, j)
+                    if k == true then killed[#killed + 1] = V(bname) end
                 end
+            end
+            local key = V(id) .. "|" .. table.concat(killed, ",")
+            if key ~= lastSavedKey then
+                lastSavedKey = key
+                Line("SAVED %s id=%s diff=%s locked=%s boss=%s/%s tués: %s", V(name), V(id), V(diffName),
+                    V(locked), V(progress), V(numEnc), #killed > 0 and table.concat(killed, ", ") or "aucun")
             end
         end
     end
 end
+
+-- pour les autres modules (MarkTrack) : écrire une ligne dans la session en cours
+NS.DataLogLine = function(fmt, ...) if cur then Line(fmt, ...) end end
 
 local function StartSession()
     SwapGearLogDB = SwapGearLogDB or {}
@@ -198,7 +198,7 @@ local function StartSession()
     Line("WHERE %s", Where())
     Line("TRACK %s", Tracking())
     Line("API issecretvalue=%s", tostring(issecretvalue ~= nil))
-    LockInfo("entrée")
+    lastSavedKey = nil
     if RequestRaidInfo then pcall(RequestRaidInfo) end
     Print(("enregistrement en cours dans %s (rien à faire ; /sglog pour l'état)."):format(V(name)))
 end
@@ -251,7 +251,6 @@ end
 handlers.ENCOUNTER_END = function(id, name, diff, size, success)
     Line("ENCOUNTER_END id=%s name=%s diff=%s size=%s success=%s", V(id), V(name), V(diff), V(size), V(success))
     C_Timer.After(3, function()
-        LockInfo("après rencontre")
         if RequestRaidInfo then pcall(RequestRaidInfo) end
     end)
 end

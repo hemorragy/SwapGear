@@ -113,7 +113,10 @@ end)
 -- une entrée-table d'une liste de zones : { instance = N }, { sub = "..." },
 -- { zone = "..." }, avec en option after = "Boss" (boss tué) / before = "Boss"
 -- (pas encore tué). Renvoie le niveau de précision (0 = ne correspond pas).
-local function TableEntryLevel(z, instID, zone, real, sub)
+-- who : "sg" (SwapGear) ou "mt" (MarkTrack). Une entrée { ..., only = "mt" }
+-- ne sert qu'à MarkTrack, { ..., only = "sg" } qu'à SwapGear.
+local function TableEntryLevel(z, instID, zone, real, sub, who)
+    if z.only and z.only ~= (who or "sg") then return 0 end
     local lvl = 0
     if z.instance then
         if z.instance ~= instID then return 0 end
@@ -145,7 +148,7 @@ function SG.InZone(list)
         if t == "number" then
             if z == id then return true end
         elseif t == "table" then
-            if TableEntryLevel(z, instID, zone, real, sub) > 0 then return true end
+            if TableEntryLevel(z, instID, zone, real, sub, "sg") > 0 then return true end
         elseif z == zone or z == real or z == mapName or (sub ~= "" and z == sub) then
             return true
         end
@@ -155,7 +158,7 @@ end
 
 -- Comme InZone, mais dit à quel point ça correspond (pour départager deux listes) :
 -- 3 = la sous-zone est dans la liste, 2 = l'instance ou la zone, 1 = la carte, 0 = non
-function SG.ZoneMatch(list)
+function SG.ZoneMatch(list, who)
     if not list then return 0 end
     local instID = SG.CurrentInstance()
     local id, mapName
@@ -167,7 +170,7 @@ function SG.ZoneMatch(list)
         if t == "number" then
             if z == id then lvl = 1 end
         elseif t == "table" then
-            lvl = TableEntryLevel(z, instID, zone, real, sub)
+            lvl = TableEntryLevel(z, instID, zone, real, sub, who)
         elseif sub ~= "" and z == sub and sub ~= real then
             lvl = 3
         elseif z == zone or z == real or z == mapName or (sub ~= "" and z == sub) then
@@ -232,7 +235,10 @@ local function CheckCondition(c)
         -- sous-zone > instance/zone > carte). Les réglages de MarkTrack
         -- (MT.Instances, /mtrack ici) ne comptent pas pour SwapGear.
         local want = SG.MobNormalize and SG.MobNormalize(name:sub(5)) or name:sub(5)
-        fn = function() return SG.MobFromZones and SG.MobFromZones() == want end
+        fn = function()
+            if SG.MobIs then return SG.MobIs(want) end
+            return SG.MobFromZones and SG.MobFromZones() == want
+        end
     end
     if not fn then
         if not SG._warned then SG._warned = {} end
@@ -865,9 +871,11 @@ SlashCmdList.SWAPGEAR = function(msg)
         end
         table.sort(cats)
         Print("types de zone actifs ici : " .. (#cats > 0 and table.concat(cats, ", ") or "aucun"))
-        if SG.MobFromZones then
-            local mob = SG.MobFromZones()
-            Print("créatures ici (SwapGear) : " .. (mob and ("|cffffd100mob:" .. mob .. "|r")
+        if SG.MobTypesSG then
+            local l = {}
+            for t in pairs(SG.MobTypesSG()) do l[#l + 1] = "|cffffd100mob:" .. t .. "|r" end
+            table.sort(l)
+            Print("créatures ici (SwapGear) : " .. (#l > 0 and table.concat(l, ", ")
                 or "aucune liste SG.Zones.mob_… ne correspond"))
         end
         if SG.MobHere then

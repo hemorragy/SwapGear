@@ -11,6 +11,9 @@ local MT = NS.MT          -- réglages de Config : MarkTrack_Config.lua
 
 local function Print(...) print("|cffabd473MarkTrack|r:", ...) end
 local function D(...) if MarkTrackDB and MarkTrackDB.debug then print("|cff888888MarkTrack dbg|r:", ...) end end
+-- trace dans le journal DataLog (s'il enregistre) : pour savoir après coup ce
+-- que MarkTrack a décidé, et le distinguer d'un changement fait à la main
+local function L(fmt, ...) if NS.DataLogLine then pcall(NS.DataLogLine, "MT " .. fmt, ...) end end
 
 -- En instance, le moteur moderne peut rendre certaines valeurs "secrètes"
 -- (illisibles pour un addon) : on le détecte au lieu de planter en silence.
@@ -107,21 +110,46 @@ local function SubzoneChoice(sub)
 end
 
 -- Listes SG.Zones.mob_<type> de Config.lua : zones, sous-zones, { instance = N }.
+-- who = "mt" (MarkTrack, défaut) ou "sg" : les entrées { ..., only = "mt" } ne
+-- comptent que pour MarkTrack, { ..., only = "sg" } que pour SwapGear.
 -- Renvoie le type de la liste qui correspond le mieux (sous-zone > instance/zone > carte).
-local function ZoneListChoice()
+local function ZoneListChoice(who)
     if not (NS.Zones and NS.ZoneMatch) then return nil, 0 end
+    who = who or "mt"
     local best, bestLvl, bestKey = nil, 0, nil
     for key, list in pairs(NS.Zones) do
         local t = type(key) == "string" and key:match("^mob_(.+)$")
+        t = t and Normalize(t)
+        -- MarkTrack ignore les sous-types sans sort de pistage (plante, troll,
+        -- aquatique...) : ils ne servent qu'aux règles de SwapGear
+        if t and who == "mt" and not TYPES[t] and t ~= "aucun" then t = nil end
         if t then
-            local lvl = NS.ZoneMatch(list)
+            local lvl = NS.ZoneMatch(list, who)
             if lvl > bestLvl or (lvl == bestLvl and lvl > 0 and key < bestKey) then
-                best, bestLvl, bestKey = Normalize(t), lvl, key
+                best, bestLvl, bestKey = t, lvl, key
             end
         end
     end
     return best, bestLvl, bestKey
 end
+
+-- Pour SwapGear : TOUS les types des listes les plus précises qui correspondent
+-- ici (un endroit peut être à la fois mortvivant et plante). { [type] = true }
+local function MobTypesSG()
+    local out, bestLvl = {}, 0
+    if not (NS.Zones and NS.ZoneMatch) then return out end
+    for key, list in pairs(NS.Zones) do
+        local t = type(key) == "string" and key:match("^mob_(.+)$")
+        if t then
+            local lvl = NS.ZoneMatch(list, "sg")
+            if lvl > bestLvl then out, bestLvl = {}, lvl end
+            if lvl > 0 and lvl == bestLvl then out[Normalize(t)] = true end
+        end
+    end
+    return out
+end
+NS.MobTypesSG = MobTypesSG
+NS.MobIs = function(want) return MobTypesSG()[want] == true end
 
 -- renvoie type, source, sous-zone. Priorité, du plus précis au plus large :
 --   /mtrack ici (sous-zone) > SG.Zones.mob_* par sous-zone > /mtrack ici (instance)
@@ -146,7 +174,7 @@ local function MobHere()
 end
 NS.MobHere = MobHere
 -- pour SwapGear : UNIQUEMENT les listes SG.Zones.mob_* (pas MT.Instances ni /mtrack ici)
-NS.MobFromZones = function() return (ZoneListChoice()) end
+NS.MobFromZones = function() return (ZoneListChoice("sg")) end
 NS.MobNormalize = Normalize
 
 -- ----------------------------------------------------------------------------
@@ -162,7 +190,10 @@ local function FindTracking(spellID)
     local wanted = GetSpellName(spellID)
     for i = 1, C_Minimap.GetNumTrackingTypes() do
         local name, active, sid = TrackingInfo(i)
-        if sid == spellID or (wanted and name == wanted) then return i, active, name end
+        if Secret(sid) then sid = nil end
+        if Secret(name) then name = nil end
+        if Secret(active) then active = false end
+        if (sid and sid == spellID) or (wanted and name and name == wanted) then return i, active, name end
     end
 end
 
@@ -175,8 +206,31 @@ local function Remaining(spellID)
     elseif GetSpellCooldown then
         start, duration = GetSpellCooldown(spellID)
     end
+    -- en instance (champ de bataille, raid) le temps de recharge peut être
+    -- « secret » : illisible, on n'attend pas (le contrôle 0,5 s après réessaie)
+    if Secret(start) or Secret(duration) then return 0 end
     if not start or start == 0 or not duration then return 0 end
     return math.max(start + duration - GetTime(), 0)
+end
+
+-- ----------------------------------------------------------------------------
+--  Bouton sécurisé « MarkTrackCast » : lance le pistage prévu ici, MÊME EN
+--  COMBAT (un addon n'a pas le droit de le faire seul en combat, mais un
+--  bouton cliqué par le joueur, oui). Utile après un rez en combat.
+--  Utilisation : macro « /click MarkTrackCast » (/mtrack macro la crée).
+--  Le sort du bouton ne peut être changé que hors combat : on le règle dès
+--  qu'on connaît le type de l'endroit.
+-- ----------------------------------------------------------------------------
+local castBtn = CreateFrame("Button", "MarkTrackCast", UIParent, "SecureActionButtonTemplate")
+castBtn:RegisterForClicks("AnyUp", "AnyDown")
+castBtn:SetAttribute("type", "spell")
+castBtn:Hide()
+local castWant          -- sort à mettre sur le bouton dès la sortie du combat
+local function SetCastSpell(spellID)
+    if not spellID then return end
+    if InCombatLockdown() then castWant = spellID return end
+    castWant = nil
+    castBtn:SetAttribute("spell", GetSpellName(spellID) or spellID)
 end
 
 local MAX_TRIES = 8
@@ -202,7 +256,10 @@ local function Apply(spellID, tries)
     if active or tries >= MAX_TRIES then return end
     -- jamais en combat (le jeu peut le bloquer et afficher sa fenêtre
     -- « SwapGear a été bloqué ») : on le fera à la sortie du combat
-    if InCombatLockdown() then pending = spellID; return end
+    if InCombatLockdown() then
+        if pending ~= spellID then L("en combat : %s attendra la fin du combat", tostring(GetSpellName(spellID))) end
+        pending = spellID; return
+    end
     -- on attend la fin d'un éventuel temps de recharge global
     local wait = Remaining(spellID)
     if wait > 0.02 then
@@ -212,6 +269,7 @@ local function Apply(spellID, tries)
     trackingAttempt = spellID
     local ok, err = pcall(C_Minimap.SetTracking, index, true)
     D("SetTracking :", ok and "ok" or ("ERREUR " .. tostring(err)))
+    L("SetTracking %s %s", tostring(GetSpellName(spellID)), ok and "ok" or ("ERREUR " .. tostring(err)))
     -- vérification : si le serveur l'a refusé (lag, chargement...), on réessaie
     C_Timer.After(0.5, function()
         trackingAttempt = nil
@@ -232,6 +290,7 @@ local function ApplyForInstance(reason)
         local c, _, sub = MobHere()
         if c and c ~= "aucun" and TYPES[c] and c ~= lastChoice then
             lastChoice = c
+            SetCastSpell(TYPES[c].spell)
             Print(("%s : pistage des %s."):format(sub, TYPES[c].label))
             Apply(TYPES[c].spell)
         end
@@ -249,9 +308,11 @@ local function ApplyForInstance(reason)
     D(("%s : %s / %s (id %s, %s) -> %s [%s]"):format(reason, tostring(name), tostring(sub), tostring(id),
         tostring(instanceType), tostring(choice), tostring(source)))
     lastChoice = choice
+    L("%s : %s / %s -> %s [%s]", tostring(reason), tostring(name), tostring(sub), tostring(choice), tostring(source))
     if choice == "aucun" then return end
     local t = choice and TYPES[choice]
     if t then
+        SetCastSpell(t.spell)
         local where = (source and source:find("sous%-zone") and sub ~= name) and (name .. " / " .. sub) or name
         Print(("%s : pistage des %s."):format(where, t.label))
         Apply(t.spell)
@@ -335,7 +396,14 @@ local function UpdateAlert()
         show = (HasTalent() ~= false)          -- introuvable (nil) : on alerte quand même
             and CreatureTrackingActive() == false
     end
-    if show then alert:Show() else alert:Hide() end
+    if show then
+        alert.sub:SetText(InCombatLockdown()
+            and "En combat : clique ta macro |cffffd100/click MarkTrackCast|r (/mtrack macro)"
+            or "Improved Tracking : +5 % de dégâts perdus")
+        alert:Show()
+    else
+        alert:Hide()
+    end
 end
 
 -- ----------------------------------------------------------------------------
@@ -432,7 +500,14 @@ CheckResurrect = function()
     if not wasDead then return end
     if not (NS.IsEnabled("marktrack") and NS.MarkTrackEligible and NS.MarkTrackEligible()) then return end
     if not CurrentInstance() then wasDead = false return end      -- ressuscité dehors
-    if UnitIsDeadOrGhost("player") or InCombatLockdown() then return end
+    if UnitIsDeadOrGhost("player") then return end
+    if InCombatLockdown() then
+        if wasDead ~= "combat" then
+            wasDead = "combat"
+            L("résurrection en combat : relance à la fin du combat (ou /click MarkTrackCast)")
+        end
+        return
+    end
     wasDead = false
     D("résurrection détectée : relance du pistage")
     ApplyForInstance("résurrection")
@@ -496,6 +571,7 @@ local function OnEvent(_, event, a1, a2)
         -- un court instant : on vérifie plusieurs fois (voir CheckResurrect)
         for _, d in ipairs({ 0.5, 1.5, 3, 6 }) do C_Timer.After(d, CheckResurrect) end
     elseif event == "PLAYER_REGEN_ENABLED" then
+        if castWant then SetCastSpell(castWant) end
         if pending then local s = pending; pending = nil; Apply(s) end
         CheckResurrect()
     elseif (event == "ADDON_ACTION_BLOCKED" or event == "ADDON_ACTION_FORBIDDEN") and a1 == ADDON and trackingAttempt then
@@ -669,6 +745,22 @@ SlashHandler = function(msg)
         wipe(MarkTrackDB.overrides)
         wipe(MarkTrackDB.subzones)
         Print("réglages faits avec /mtrack ici effacés : seul MarkTrack_Config.lua compte maintenant.")
+    elseif cmd == "macro" then
+        if InCombatLockdown() then Print("pas en combat.") return end
+        local body = "/click MarkTrackCast"
+        local idx = GetMacroIndexByName and GetMacroIndexByName("MarkTrack") or 0
+        local ok, err
+        if idx and idx > 0 then
+            ok, err = pcall(EditMacro, idx, "MarkTrack", 132328, body)
+        else
+            ok, err = pcall(CreateMacro, "MarkTrack", 132328, body, nil)
+        end
+        if ok then
+            Print("macro « MarkTrack » prête (macros générales, /m) : glisse-la dans une barre. "
+                .. "Elle lance le pistage prévu ici, même en combat (ex. après un rez en combat).")
+        else
+            Print("création impossible (" .. tostring(err) .. "). Crée une macro avec : " .. body)
+        end
     elseif cmd == "go" then
         if HasTalent() == false then Print("Improved Tracking n'est pas pris : rien à faire.") return end
         ApplyForInstance("manuel")
@@ -713,6 +805,7 @@ SlashHandler = function(msg)
         print("  |cffffd100/mtrack export|r - toutes les lignes à coller dans MarkTrack_Config.lua")
         print("  |cffffd100/mtrack reset|r - effacer les réglages faits en jeu")
         print("  |cffffd100/mtrack go|r - relancer le pistage de l'instance maintenant")
+        print("  |cffffd100/mtrack macro|r - crée la macro qui lance le bon pistage, même en combat")
         print("  |cffffd100/mtrack alerte|r | |cffffd100talent|r | |cffffd100test|r | |cffffd100status|r | |cffffd100debug|r")
     end
 end

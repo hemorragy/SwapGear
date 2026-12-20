@@ -58,6 +58,7 @@ local KINDS = {
     silithid = "silithide", silithids = "silithide",
     aquatic = "aquatique",
     dinosaur = "dinosaure", dinosaurs = "dinosaure",
+    elemterre = "terre",          -- « Earth Elementals » (voir ParseLines)
 }
 -- une ligne n'est retenue que si elle contient un de ces mots (évite les noms d'objets)
 local TRIGGERS = { "against", "damage to", "done to", "dealt to", "fighting", "versus", " vs", "killing", "contre", "infligés aux", "aux " }
@@ -112,6 +113,9 @@ local function ParseLines(lines)
             for _, t in ipairs(TRIGGERS) do if low:find(t, 1, true) then trig = true break end end
             if trig then
                 local found = false
+                -- sous-types en plusieurs mots : « Earth Elementals » = terre (pas tous
+                -- les élémentaires)
+                low = low:gsub("earth elementals?", "elemterre"):gsub("élémentaires? de terre", "elemterre")
                 for word in low:gmatch("[%a\128-\255%-]+") do
                     local k = KINDS[word]
                     if k then
@@ -150,11 +154,42 @@ local function EquipLoc(id)
     return nil
 end
 
-local function Record(id)
+-- Le texte d'un effet (« Chance on hit: Deal 120 to 170 Nature damage... »)
+-- vient des données du SORT, chargées à part de l'objet : à la première
+-- lecture il peut manquer ou être incomplet. Tout objet qui a une ligne
+-- d'effet est donc relu quelques secondes plus tard, et on fusionne.
+local recheck = {}       -- [id] = { moment de la prochaine lecture, n° de relecture }
+local RECHECK_DELAYS = { 4, 20, 60 }   -- relectures après la 1re (le serveur peut être lent)
+
+local function HasEffectLine(lines)
+    for _, text in ipairs(lines) do if IsEffectLine(text) then return true end end
+    return false
+end
+
+local function Record(id, pass)
+    pass = pass or 0
     local lines = TooltipLines(id)
     if not lines then return end
+    local nextDelay = RECHECK_DELAYS[pass + 1]
+    if nextDelay and HasEffectLine(lines) then
+        recheck[id] = { GetTime() + nextDelay - (RECHECK_DELAYS[pass] or 0), pass + 1 }
+    end
+    if pass == 0 and HasEffectLine(lines) then
+        -- demande au jeu de charger le sort de l'objet (si on le connaît)
+        if C_Item and C_Item.GetItemSpell and C_Spell and C_Spell.RequestLoadSpellData then
+            local ok, _, spellID = pcall(C_Item.GetItemSpell, id)
+            if ok and spellID then pcall(C_Spell.RequestLoadSpellData, spellID) end
+        end
+    end
     local kinds, effect = ParseLines(lines)
     if not kinds then return end
+    local old = DB().items[id]
+    if old and old.kinds then        -- 2e lecture : on garde tout ce qu'on a vu
+        local seen = {}
+        for _, k in ipairs(kinds) do seen[k] = true end
+        for _, k in ipairs(old.kinds) do if not seen[k] then kinds[#kinds + 1] = k end end
+        if old.effect and #old.effect > #(effect or "") then effect = old.effect end
+    end
     local name, _, quality, ilvl = GetItemInfo(id)
     if C_Item and C_Item.GetDetailedItemLevelInfo then
         local ok, eff = pcall(C_Item.GetDetailedItemLevelInfo, id)
@@ -162,7 +197,7 @@ local function Record(id)
     end
     DB().items[id] = {
         name = name or (lines[1]), ilvl = ilvl or 0, quality = quality, loc = EquipLoc(id),
-        kinds = kinds, effect = effect and effect:sub(1, 110),
+        kinds = kinds, effect = effect and effect:sub(1, 160),
     }
 end
 
@@ -201,6 +236,10 @@ local function Tick()
             pcall(Record, id)
         end
     end
+    -- 1b) deuxièmes lectures (texte des effets chargé entre-temps)
+    for id, r in pairs(recheck) do
+        if now >= r[1] then recheck[id] = nil; pcall(Record, id, r[2]) end
+    end
     -- 2) nouvelles demandes
     while nInflight < MAX_INFLIGHT and #queue > 0 do
         local id = table.remove(queue)
@@ -230,7 +269,7 @@ local function Tick()
         lastPct = pct - pct % 10
         Print(("scan %d %% — %d objet(s) trouvé(s)."):format(pct, CountFound()))
     end
-    if not RANGES[db.range] and #queue == 0 and nInflight == 0 then Finish() end
+    if not RANGES[db.range] and #queue == 0 and nInflight == 0 and next(recheck) == nil then Finish() end
 end
 
 local function Start()
@@ -245,7 +284,7 @@ local function Start()
         return
     end
     running, lastPct = true, -1
-    wipe(queue); wipe(inflight); nInflight = 0
+    wipe(queue); wipe(inflight); wipe(recheck); nInflight = 0
     db.build = select(4, GetBuildInfo())
     Print("scan lancé : quelques minutes, en arrière-plan, en pause pendant les combats.")
     ticker = C_Timer.NewTicker(0.1, function()
@@ -267,7 +306,7 @@ local function Stop(msg)
             if back >= r[1] and back <= r[2] then db.range, db.next = i, back break end
         end
     end
-    wipe(queue); wipe(inflight); nInflight = 0
+    wipe(queue); wipe(inflight); wipe(recheck); nInflight = 0
     if msg then Print(msg) end
 end
 
@@ -364,8 +403,46 @@ Finish = function()
     ShowText("SwapGear : règles par type de créature — Ctrl+A, Ctrl+C, à coller dans SG.Rules", BuildRules(false))
 end
 
+-- /sg mobscan id <numéro ou lien> : lit UN objet et dit ce que le scan y voit
+local function CheckOne(id)
+    if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, id) end
+    local inRange = false
+    for _, r in ipairs(RANGES) do if id >= r[1] and id <= r[2] then inRange = true end end
+    local done = false
+    local function report(final)
+        if done then return end
+        local lines = TooltipLines(id)
+        if not lines or #lines == 0 then
+            if final then Print(("objet %d : infobulle vide (objet inconnu du jeu ?)."):format(id)) end
+            return
+        end
+        Record(id, #RECHECK_DELAYS)          -- dernière lecture : pas de relecture programmée
+        local e = DB().items[id]
+        if e then
+            done = true
+            Print(("%s (%d) : |cff00ff00trouvé|r -> mob:%s · %s"):format(e.name or "?", id, table.concat(e.kinds, ", mob:"),
+                tostring(EquipLoc(id) or "pas équipable ?")))
+        elseif final then
+            Print(("%s (%d) : |cffff4444rien trouvé|r. Lignes d'effet lues :"):format(lines[1] or "?", id))
+            local any = false
+            for _, t in ipairs(lines) do if IsEffectLine(t) then any = true; print("   " .. t) end end
+            if not any then print("   (aucune ligne « Equip: / Chance on hit: / Use: » : texte pas encore chargé ?)") end
+        end
+        if final then
+            if not inRange then Print("cet objet est HORS de la plage scannée : le scan complet ne le voyait pas.") end
+            if not EquipLoc(id) then Print("emplacement d'équipement inconnu : le scan complet l'ignorait.") end
+        end
+    end
+    C_Timer.After(1, function() report(false) end)
+    C_Timer.After(6, function() report(true) end)
+    Print(("lecture de l'objet %d…"):format(id))
+end
+
 function NS.MobScanCommand(arg)
-    arg = (arg or ""):lower()
+    local raw = arg or ""
+    arg = raw:lower()
+    local one = raw:match("item:(%d+)") or arg:match("^id%s+(%d+)")
+    if one then CheckOne(tonumber(one)) return end
     if arg == "stop" then
         if running then Stop(("arrêté à %d %% (relance : /sg mobscan)."):format(math.floor(DoneIDs() / TotalIDs() * 100)))
         else Print("pas de scan en cours.") end
